@@ -100,7 +100,7 @@ export class SpotifySource {
       id: s.item.uri, title, artist, album: s.item.album?.name ?? s.item.show?.name ?? title,
       cover: images[0]?.url ?? null, link: s.item.external_urls?.spotify ?? 'https://open.spotify.com',
       duration: s.item.duration_ms, progress: s.progress_ms ?? 0, playing: s.is_playing,
-      canToggle: !locked && !(s.is_playing ? no.pausing : no.resuming), canNext: !locked && !no.skipping_next, canPrev: !locked && !no.skipping_prev,
+      canToggle: !locked && !(s.is_playing ? no.pausing : no.resuming), canNext: !locked && !no.skipping_next, canPrev: !locked && !no.skipping_prev, canSeek: !locked && !no.seeking,
       device: s.device && device(s.device),
     };
   }
@@ -116,16 +116,21 @@ export class SpotifySource {
   next() { return call(`${PLAYER}/next`, 'POST'); }
   previous() { return call(`${PLAYER}/previous`, 'POST'); }
 
+  seek(ms) { return call(`${PLAYER}/seek?position_ms=${ms}`, 'PUT'); }
+
   // Spotify forgets the active device after a while, so fall back to one that is open.
-  async #start(body) {
-    try { return await call(`${PLAYER}/play`, 'PUT', body); } catch (error) {
+  async #onDevice(method, path, params, body = null) {
+    const url = (extra) => { const q = new URLSearchParams({ ...params, ...extra }).toString(); return PLAYER + path + (q && `?${q}`); };
+    try { return await call(url(), method, body); } catch (error) {
       if (error.status !== 404) throw error;
       const devices = await this.getDevices();
       const pick = devices.find((d) => d.active) ?? devices.find((d) => d.type === 'computer') ?? devices[0];
       if (!pick) throw new SpotifyError('Open Spotify on your laptop or phone first, then try again.', { status: 404 });
-      return call(`${PLAYER}/play?device_id=${encodeURIComponent(pick.id)}`, 'PUT', body);
+      return call(url({ device_id: pick.id }), method, body);
     }
   }
+  #start(body) { return this.#onDevice('PUT', '/play', {}, body); }
+  addToQueue({ track }) { return this.#onDevice('POST', '/queue', { uri: track }); } // songs only; Spotify does not take albums here
   // Songs play inside their album, so the music carries on afterwards.
   playItem({ album, track }) { return this.#start(track ? { context_uri: album, offset: { uri: track } } : { context_uri: album }); }
 

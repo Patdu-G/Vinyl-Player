@@ -172,8 +172,22 @@ body {
 .artist { font: 500 clamp(1.15rem, 1.9vw, 2.4rem)/1.3 var(--font-serif); color: var(--soft); margin: .6em 0 0; overflow-wrap: anywhere; }
 .times { margin-top: clamp(1.25rem, 3.5vh, 2.75rem); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--soft); }
 .track { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.track-fill { height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.track-fill { height: 100%; background: var(--accent); transform: scaleX(var(--at, 0)); transform-origin: 0 50%; }
+/* The bar can be dragged when Spotify allows seeking. An invisible slider does the work; --at and --tip are 0 to 1. */
+.scrub { position: relative; }
+.seek { position: absolute; z-index: 1; left: 0; top: 50%; width: 100%; height: 2.75rem; margin: -1.375rem 0 0; opacity: 0; cursor: pointer; appearance: none; -webkit-appearance: none; touch-action: pan-y; }
+.seek[hidden] { display: none; }
+.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 1px; height: 2.75rem; }
+.seek::-moz-range-thumb { width: 1px; height: 2.75rem; border: 0; }
+.knob { position: absolute; top: 50%; left: calc(var(--at, 0) * 100%); width: .9rem; height: .9rem; margin: -.45rem 0 0 -.45rem; border-radius: 50%; background: var(--ink); opacity: 0; pointer-events: none; }
+.seek-time { position: absolute; bottom: 1rem; left: clamp(1.4rem, calc(var(--tip, 0) * 100%), calc(100% - 1.4rem)); transform: translateX(-50%); padding: .25rem .55rem; border-radius: .4rem; background: var(--ink); color: var(--bg); font-size: .95rem; line-height: 1.3; opacity: 0; pointer-events: none; }
+.seek:is(:hover, :active, :focus-visible) ~ :is(.knob, .seek-time) { opacity: 1; }
+.seek:focus-visible ~ .knob { outline: 3px solid var(--ink); outline-offset: 3px; }
 .controls { margin-top: clamp(1rem, 2.6vh, 2rem); }
+.keys { gap: .4rem; }
+.btn-seek { --bs-btn-color: var(--ink); --bs-btn-border-color: transparent; --bs-btn-hover-color: var(--bg); --bs-btn-hover-bg: var(--ink); --bs-btn-active-color: var(--bg); --bs-btn-active-bg: var(--soft); --bs-btn-active-border-color: transparent; --bs-btn-disabled-color: var(--ink); --bs-btn-disabled-border-color: transparent;
+  position: relative; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; font-size: 2rem; line-height: 1; }
+.btn-seek span { position: absolute; inset: .12rem 0 0; display: grid; place-items: center; font-size: .7rem; font-weight: 800; }
 .open-link { color: var(--ink); font-weight: 600; text-decoration: none; padding-block: .6rem; }
 .open-link:hover { color: var(--ink); text-decoration: underline; }
 
@@ -187,6 +201,10 @@ body {
 .queue-panel { width: min(22rem, calc(100vw - 2rem)); padding: 0; }
 .queue-panel ol { max-height: min(24rem, 60vh); overflow-y: auto; padding: .6rem 1rem; scrollbar-color: var(--soft) transparent; border-radius: inherit; }
 .queue-panel ol:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.queue-add { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: 2.75rem; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 .4rem .4rem; background: none; color: var(--ink); font-weight: 600; }
+.queue-add:hover { text-decoration: underline; }
+.queue-add:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.in-app .queue-add { display: none; }
 .queue-panel li { padding-block: .45rem; }
 .q-art { width: 48px; height: 48px; border-radius: 4px; object-fit: contain; flex: none; }
 .q-title { font-weight: 600; }
@@ -255,6 +273,9 @@ body {
 .results-heading { font: 500 1rem var(--font-serif); color: var(--soft); margin: 1rem 0 .5rem; }
 .results-heading:first-child { margin-top: 0; }
 .result { display: flex; align-items: center; gap: .9rem; width: 100%; padding: .4rem; }
+.result-row { display: flex; align-items: center; gap: .5rem; }
+.result-row .result { flex: 1; min-width: 0; }
+.result-row .btn { flex: none; }
 .result .art { width: 48px; height: 48px; border-radius: 4px; object-fit: contain; flex: none; }
 .result:focus-visible { outline-offset: -3px; }
 .form-control::placeholder { color: var(--soft); opacity: 1; }
@@ -353,11 +374,12 @@ header, .deck, .info > :not(.cover-small) { transition: opacity .35s ease; }
   [data-view=turntable] { --s: min(68vw, 36vh); }
   [data-view=turntable] .cover-small { width: 5.5rem; margin-bottom: 1rem; }
 }
-@media (max-width: 575.98px) { .btn-line#connect { width: 2.75rem; padding: 0; } #mini-open { display: none; } header .tools { gap: .4rem !important; } }
+@media (max-width: 575.98px) { [data-view=turntable] { --s: min(68vw, 30vh); } .btn-line#connect { width: 2.75rem; padding: 0; } #mini-open { display: none; } header .tools { gap: .4rem !important; } }
 
 /* Narrow phones: keep the buttons and the Spotify link on one line. */
 @media (max-width: 400px) {
   .controls { gap: .6rem !important; }
+  .keys { gap: .2rem; }
   .btn-play { width: 3.75rem; height: 3.75rem; }
   .open-link { margin-left: 0 !important; white-space: nowrap; font-size: .95rem; }
   .info { padding-top: 1.25rem; }

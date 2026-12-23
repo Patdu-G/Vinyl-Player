@@ -23,12 +23,15 @@ If you connected before the record shelf existed, log in once more: the shelf ne
 - **Lamp menu**: light, turntable view, record color (black, clear, marbled, match the cover), and the screensaver (giant record, clock, cover and song) after 3 quiet minutes.
 - **Record shelf**: albums from your last 50 plays. Click one to put it on.
 - **Search**: finds songs and albums. Enter plays the first result.
+- **Move within a song**: drag or click the progress bar, or use the 15-second buttons.
+- **Queue**: the plus button beside a song in search adds it to your Spotify queue. Up next shows the queue, and its **Add songs** button opens search. Spotify does not let apps queue whole albums, or remove or reorder songs.
 
 ## Keys
 | Key | Does |
 |---|---|
 | Space | Play or pause |
 | Left, right | Previous, next |
+| Shift + left, right | Back, forward 15 seconds |
 | Up, down | Volume |
 | / | Search |
 | S | Record shelf |

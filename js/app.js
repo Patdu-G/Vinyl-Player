@@ -1,9 +1,9 @@
 import { paletteFromCover } from './palette.js?v=2';
-import { DemoSource } from './demo.js?v=2';
-import * as spotify from './spotify.js?v=4';
+import { DemoSource } from './demo.js?v=3';
+import * as spotify from './spotify.js?v=5';
 import { createMini } from './mini.js?v=1';
 import { setUpOutput } from './output.js?v=1';
-import { setUpLibrary } from './library.js?v=1';
+import { setUpLibrary } from './library.js?v=2';
 
 const POLL_PLAYING = 6000; // Spotify does not publish its request quota, so stay modest
 const POLL_IDLE = 15000;
@@ -82,22 +82,30 @@ const clockText = () => new Date().toLocaleTimeString([], { hour: 'numeric', min
 const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const progress = () => Math.min(state.duration, state.progress + (state.playing ? Date.now() - stateAt : 0));
 let shownId, changing = false;
+let drag = null, dragSong; // where the pointer holds the progress bar, in ms
+const tip = (at) => { $('scrub').style.setProperty('--tip', at); $('seek-time').textContent = mmss(at * (state?.duration ?? 0)); };
 
 function drawTime() {
   $('clock').textContent = shownId === null ? '' : clockText();
   $('rest-clock').textContent = clockText();
   if (shownId === null) $('title').textContent = clockText();
   if (!state || changing || shownId !== state.id) return;
-  const p = progress(), fraction = state.duration ? p / state.duration : 0;
+  if (drag !== null && dragSong !== state.id) drag = null; // the song ended under the pointer
+  const p = drag ?? progress(), fraction = state.duration ? p / state.duration : 0;
   $('elapsed').textContent = mmss(p);
   $('total').textContent = mmss(state.duration);
-  $('bar').style.transform = `scaleX(${fraction})`;
+  $('scrub').style.setProperty('--at', fraction);
+  if (drag === null) { $('seek').max = state.duration; $('seek').value = p; }
+  $('seek').setAttribute('aria-valuetext', `${mmss(p)} of ${mmss(state.duration)}`);
+  if (drag !== null || !$('seek').matches(':hover')) tip(fraction);
   placeArm(state.playing ? fraction : null);
 }
 
 function drawControls() {
   if (!state) return;
   $('toggle').disabled = !state.canToggle; $('next').disabled = !state.canNext; $('prev').disabled = !state.canPrev;
+  for (const id of ['rewind', 'forward']) { $(id).hidden = !source.seek; $(id).disabled = !state.canSeek; }
+  $('seek').hidden = !source.seek || !state.canSeek;
   $('toggle').setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
   $('toggle').firstElementChild.className = `bi bi-${state.playing ? 'pause' : 'play'}-fill`;
 }
@@ -203,7 +211,7 @@ async function poll() {
 
 async function command(name) {
   if (busy || !state) return;
-  busy = true; pollId++; cancelPoll();
+  clearTimeout(seekTimer); busy = true; pollId++; cancelPoll();
   if (name === 'play' || name === 'pause') { // respond at once, then confirm with Spotify
     state = { ...state, progress: progress(), playing: name === 'play' }; stateAt = Date.now();
     render();
@@ -226,13 +234,40 @@ async function ask(run) {
   }
 }
 const refreshSoon = () => { pollId++; cancelPoll(); cancelPoll = later(poll, source instanceof DemoSource ? 0 : 900); };
+// Move within the song: buttons, keys or dragging the bar. Quick presses add up to one request.
+let seekTimer;
+const jump = (seconds) => seekTo(progress() + seconds * 1000);
+function seekTo(ms) {
+  if (busy || changing || !state?.canSeek || !source.seek) return;
+  const id = state.id;
+  pollId++; cancelPoll(); clearTimeout(seekTimer);
+  state = { ...state, progress: Math.max(0, Math.min(state.duration - 1000, ms)) }; stateAt = Date.now();
+  drawTime();
+  seekTimer = setTimeout(async () => {
+    if (state?.id === id) await ask((s) => s.seek(Math.round(progress())));
+    refreshSoon();
+  }, 350);
+}
+$('seek').onpointerdown = () => { dragSong = state?.id; };
+$('seek').onpointermove = (e) => { if (drag === null) { const r = $('seek').getBoundingClientRect(); tip(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); } };
+$('seek').oninput = (e) => { if (dragSong === state?.id) { drag = Number(e.target.value); drawTime(); } };
+$('seek').onchange = (e) => { const to = drag; drag = null; if (to !== null) seekTo(to); if (!e.target.matches(':focus-visible')) e.target.blur(); }; // so Space still plays and pauses
+$('seek').onkeydown = (e) => {
+  const by = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -15, PageUp: 15 }[e.key];
+  if (by) { e.preventDefault(); jump(by); } else dragSong = state?.id; // Home and End use the slider itself
+};
+$('rewind').onclick = () => jump(-15); $('forward').onclick = () => jump(15);
 const toggle = () => { if (state?.canToggle) command(state.playing ? 'pause' : 'play'); };
 const skip = () => { if (state?.canNext) command('next'); };
 const back = () => { if (state?.canPrev) command('previous'); };
 $('toggle').onclick = toggle; $('next').onclick = skip; $('prev').onclick = back;
 
 const output = setUpOutput({ ask, refreshSoon, can: () => Boolean(source?.setVolume) });
-const library = setUpLibrary({ ask, refreshSoon, say, can: () => Boolean(source?.search), locked: () => source.shelfLocked, unlock: () => spotify.login(spotify.savedClientId()) });
+let cancelQueue = () => {};
+const queueChanged = () => { cancelQueue(); cancelQueue = later(drawQueue, source instanceof DemoSource ? 0 : 900); };
+$('upnext-button').addEventListener('show.bs.dropdown', drawQueue); // songs may have been added on another device
+const library = setUpLibrary({ ask, refreshSoon, say, queueChanged, can: () => Boolean(source?.search), locked: () => source.shelfLocked, unlock: () => spotify.login(spotify.savedClientId()) });
+$('queue-add').onclick = () => { bootstrap.Dropdown.getInstance($('upnext-button'))?.hide(); library.openSearch(); };
 async function openMini() {
   if (mini) { mini.close(); return; }
   mini = await createMini({ toggle, skip, back, onClose: () => { mini = null; poll(); } });
@@ -303,6 +338,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(OPEN) || e.target.matches('input')) return;
   const key = e.key.toLowerCase();
   if (key === 'arrowup' || key === 'arrowdown') { e.preventDefault(); output.nudge(key === 'arrowup' ? 5 : -5); return; }
+  if (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) { jump(key === 'arrowright' ? 15 : -15); return; }
   if (e.repeat) return;
   if (key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); toggle(); }
   else if (key === 'arrowright') skip();

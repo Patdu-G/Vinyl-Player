@@ -18,30 +18,33 @@ const SONGS = [
 export class DemoSource {
   #index = 0; #progress = 48000; #at = Date.now(); #playing = true;
   #devices = [{ id: 'a', name: 'My laptop', type: 'computer', volume: 60 }, { id: 'b', name: 'My phone', type: 'smartphone', volume: 40 }, { id: 'c', name: 'Kitchen speaker', type: 'speaker', volume: 25 }];
-  #device = 0;
+  #device = 0; #queued = [];
   #now() { return this.#progress + (this.#playing ? Date.now() - this.#at : 0); }
   #set(index, progress) { this.#index = (index + SONGS.length) % SONGS.length; this.#progress = progress; this.#at = Date.now(); }
+  #upcoming() { return this.#queued.shift() ?? this.#index + 1; }
   async getState() {
-    while (this.#now() >= SONGS[this.#index].seconds * 1000) this.#set(this.#index + 1, this.#now() - SONGS[this.#index].seconds * 1000);
+    while (this.#now() >= SONGS[this.#index].seconds * 1000) this.#set(this.#upcoming(), this.#now() - SONGS[this.#index].seconds * 1000);
     const s = SONGS[this.#index];
     return { id: 'demo-' + this.#index, title: s.title, artist: s.artist, album: s.title, cover: s.cover, link: null,
-      duration: s.seconds * 1000, progress: this.#now(), playing: this.#playing, canToggle: true, canNext: true, canPrev: true,
+      duration: s.seconds * 1000, progress: this.#now(), playing: this.#playing, canToggle: true, canNext: true, canPrev: true, canSeek: true,
       device: { ...this.#devices[this.#device], active: true, canVolume: true } };
   }
   async getQueue() {
-    return [1, 2, 3].map((n) => SONGS[(this.#index + n) % SONGS.length]).map((s) => ({ title: s.title, artist: s.artist, thumb: s.cover }));
+    return [...this.#queued, ...[1, 2, 3].map((n) => (this.#index + n) % SONGS.length)].map((i) => SONGS[i]).map((s) => ({ title: s.title, artist: s.artist, thumb: s.cover }));
   }
   async play() { this.#at = Date.now(); this.#playing = true; }
   async pause() { this.#progress = this.#now(); this.#playing = false; }
-  async next() { this.#set(this.#index + 1, 0); }
+  async next() { this.#set(this.#upcoming(), 0); }
   async previous() { this.#set(this.#index - 1, 0); }
+  async seek(ms) { this.#set(this.#index, ms); }
   async playItem({ album }) { this.#playing = true; this.#set(Number(album), 0); }
+  async addToQueue({ track }) { this.#queued.push(Number(track)); }
   async getDevices() { return this.#devices.map((d, i) => ({ ...d, active: i === this.#device, canVolume: true })); }
   async useDevice(id) { this.#device = this.#devices.findIndex((d) => d.id === id); }
   async setVolume(percent) { this.#devices[this.#device].volume = percent; }
   async getShelf() { return SONGS.map((s, i) => ({ title: s.title, artist: s.artist, cover: s.cover, album: String(i) })); }
   async search(text) {
     const hits = (await this.getShelf()).filter((s) => `${s.title} ${s.artist}`.toLowerCase().includes(text.toLowerCase()));
-    return { songs: hits, albums: [] };
+    return { songs: hits.map((s) => ({ ...s, track: s.album })), albums: [] };
   }
 }

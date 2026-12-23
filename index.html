@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@500&family=Libre+Franklin:wght@500;600;800&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/styles.css?v=9">
+  <link rel="stylesheet" href="css/styles.css?v=10">
   <link rel="stylesheet" href="css/mini.css?v=1">
 </head>
 <body class="loading">
@@ -134,14 +134,22 @@
           <div id="player">
             <div class="d-flex align-items-center gap-3 times">
               <span id="elapsed">0:00</span>
-              <div class="track flex-grow-1" aria-hidden="true"><div id="bar" class="track-fill"></div></div>
+              <div id="scrub" class="scrub flex-grow-1">
+                <div class="track" aria-hidden="true"><div class="track-fill"></div></div>
+                <input id="seek" class="seek" type="range" min="0" max="1" step="1000" value="0" aria-label="Position in the song" hidden>
+                <span class="knob" aria-hidden="true"></span><span id="seek-time" class="seek-time" aria-hidden="true"></span>
+              </div>
               <span id="total">0:00</span>
             </div>
             <div class="d-flex align-items-center flex-wrap gap-3 controls">
-              <button id="prev" class="btn btn-line btn-square" type="button" aria-label="Previous song"><i class="bi bi-skip-start-fill" aria-hidden="true"></i></button>
-              <button id="toggle" class="btn btn-play" type="button" aria-label="Pause"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
-              <button id="next" class="btn btn-line btn-square" type="button" aria-label="Next song"><i class="bi bi-skip-end-fill" aria-hidden="true"></i></button>
-              <a id="open" class="open-link ms-2" target="_blank" rel="noopener" hidden><i class="bi bi-spotify" aria-hidden="true"></i> Open Spotify</a>
+              <div class="keys d-flex align-items-center">
+                <button id="prev" class="btn btn-line btn-square" type="button" aria-label="Previous song"><i class="bi bi-skip-start-fill" aria-hidden="true"></i></button>
+                <button id="rewind" class="btn btn-seek" type="button" aria-label="Back 15 seconds" title="Back 15 seconds (Shift + Left)" hidden><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span aria-hidden="true">15</span></button>
+                <button id="toggle" class="btn btn-play" type="button" aria-label="Pause"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
+                <button id="forward" class="btn btn-seek" type="button" aria-label="Forward 15 seconds" title="Forward 15 seconds (Shift + Right)" hidden><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span aria-hidden="true">15</span></button>
+                <button id="next" class="btn btn-line btn-square" type="button" aria-label="Next song"><i class="bi bi-skip-end-fill" aria-hidden="true"></i></button>
+              </div>
+              <a id="open" class="open-link" target="_blank" rel="noopener" hidden><i class="bi bi-spotify" aria-hidden="true"></i> Open Spotify</a>
             </div>
             <div id="output" class="output d-flex align-items-center gap-3" hidden>
               <div class="dropdown">
@@ -154,7 +162,7 @@
           </div>
           <div id="upnext" class="upnext dropup" hidden>
             <button id="upnext-button" class="upnext-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Show the queue"><span class="upnext-label">Up next</span> <span class="text-truncate"><span id="upnext-title" class="q-title"></span> <span id="upnext-artist" class="q-artist"></span></span> <i class="bi bi-chevron-up" aria-hidden="true"></i></button>
-            <div class="dropdown-menu queue-panel"><ol id="queue" class="list-unstyled mb-0" tabindex="0" aria-label="Queue"></ol></div>
+            <div class="dropdown-menu queue-panel"><ol id="queue" class="list-unstyled mb-0" tabindex="0" aria-label="Queue"></ol><button id="queue-add" class="queue-add" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add songs</button></div>
           </div>
         </div>
       </div>
@@ -221,6 +229,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
-  <script type="module" src="js/app.js?v=8"></script>
+  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>

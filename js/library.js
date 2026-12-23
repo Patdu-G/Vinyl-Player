@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const make = (tag, className, text) => { const el = document.createElement(tag); if (className) el.className = className; if (text) el.textContent = text; return el; };
 
-export function setUpLibrary({ ask, refreshSoon, can, locked, unlock }) {
+export function setUpLibrary({ ask, refreshSoon, say, queueChanged, can, locked, unlock }) {
   const shelf = () => bootstrap.Offcanvas.getOrCreateInstance($('shelf'));
   const search = () => bootstrap.Modal.getOrCreateInstance($('search'));
 
@@ -26,6 +26,27 @@ export function setUpLibrary({ ask, refreshSoon, can, locked, unlock }) {
     return b;
   };
 
+  // A song to play, with a second button that adds it to the queue and leaves the search open.
+  function songRow(item) {
+    const row = make('div', 'result-row'), add = make('button', 'btn btn-line btn-square'), icon = make('i', 'bi bi-plus-lg');
+    add.type = 'button'; add.title = 'Add to queue';
+    add.setAttribute('aria-label', `Add ${item.title} by ${item.artist} to the queue`);
+    icon.setAttribute('aria-hidden', 'true'); add.append(icon);
+    let back;
+    add.onclick = async () => {
+      if (add.ariaBusy === 'true') return;
+      add.ariaBusy = 'true';
+      const added = await ask(async (s) => { await s.addToQueue(item); return true; });
+      add.ariaBusy = 'false';
+      if (!added) return;
+      say(`Added to queue: ${item.title}`); queueChanged();
+      icon.className = 'bi bi-check-lg'; clearTimeout(back);
+      back = setTimeout(() => { icon.className = 'bi bi-plus-lg'; }, 2500);
+    };
+    row.append(button(item, 'result', 48, search), add);
+    return row;
+  }
+
   /* Shelf */
   function shelfNote(text, action) {
     $('shelf-note').hidden = !text; $('shelf-note').replaceChildren();
@@ -45,7 +66,7 @@ export function setUpLibrary({ ask, refreshSoon, can, locked, unlock }) {
 
   /* Search */
   let typing, latest = 0;
-  const results = () => [...$('results').querySelectorAll('button')];
+  const results = () => [...$('results').querySelectorAll('.result')];
   function note(text) { $('search-note').textContent = text; $('search-note').hidden = !text; }
   async function look() {
     const text = $('search-text').value.trim(), id = ++latest;
@@ -56,7 +77,7 @@ export function setUpLibrary({ ask, refreshSoon, can, locked, unlock }) {
     if (!found) { note('Search did not work. Try again.'); return; }
     note(found.songs.length || found.albums.length ? '' : `Nothing found for “${text}”.`);
     for (const [heading, items] of [['Songs', found.songs], ['Albums', found.albums]]) {
-      if (items.length) $('results').append(make('h3', 'results-heading', heading), ...items.map((x) => button(x, 'result', 48, search)));
+      if (items.length) $('results').append(make('h2', 'results-heading', heading), ...items.map((x) => (x.track ? songRow(x) : button(x, 'result', 48, search))));
     }
   }
   $('search-text').oninput = () => { clearTimeout(typing); latest++; typing = setTimeout(look, 400); };
