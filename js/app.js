@@ -1,6 +1,6 @@
 import { paletteFromCover } from './palette.js?v=2';
 import { DemoSource } from './demo.js?v=2';
-import * as spotify from './spotify.js?v=3';
+import * as spotify from './spotify.js?v=4';
 import { createMini } from './mini.js?v=1';
 import { setUpOutput } from './output.js?v=1';
 import { setUpLibrary } from './library.js?v=1';
@@ -132,9 +132,10 @@ async function drawQueue() {
   try { songs = await from.getQueue(); } catch { /* the queue is optional; playback polling reports errors */ }
   if (from !== source || queueFor !== id) return;
   $('upnext').hidden = !songs.length;
+  $('upnext-title').textContent = songs[0]?.title ?? ''; $('upnext-artist').textContent = songs[0]?.artist ?? '';
   $('queue').replaceChildren(...songs.map((song) => {
     const li = document.createElement('li');
-    li.className = 'col-md-4 d-flex align-items-center gap-3';
+    li.className = 'd-flex align-items-center gap-3';
     if (song.thumb) li.append(Object.assign(new Image(48, 48), { src: song.thumb, alt: '', className: 'q-art' }));
     const text = document.createElement('div'); text.className = 'min-w-0 overflow-hidden';
     for (const key of ['title', 'artist']) text.append(Object.assign(document.createElement('div'), { className: `q-${key} text-truncate`, textContent: song[key], title: song[key] }));

@@ -106,7 +106,7 @@ export class SpotifySource {
   }
   async getQueue() {
     const q = await call(`${PLAYER}/queue`);
-    return (q?.queue ?? []).slice(0, 3).map((item) => {
+    return (q?.queue ?? []).slice(0, 10).map((item) => {
       const { title, artist, images } = normalise(item);
       return { title, artist, thumb: images.at(-1)?.url ?? null };
     });

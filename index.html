@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@500&family=Libre+Franklin:wght@500;600;800&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=7">
   <link rel="stylesheet" href="css/mini.css?v=1">
 </head>
 <body class="loading">
@@ -71,13 +71,13 @@
       </div>
     </header>
 
-    <main class="row flex-grow-1 align-items-center gx-0">
-      <div class="col-lg-7">
+    <main class="row flex-lg-nowrap flex-grow-1 align-items-center gx-0">
+      <div class="stage-col col-lg-auto">
         <div class="stage" id="stage">
           <div class="deck">
-            <svg class="platter" id="platter" viewBox="-54 -54 108 108" aria-hidden="true">
+            <div class="platter"><svg id="platter" viewBox="-54 -54 108 108" aria-hidden="true">
               <circle r="53.5" class="platter-rim"/><circle r="52.3" class="platter-dots"/><circle r="50.8" class="platter-mat"/>
-            </svg>
+            </svg></div>
             <div class="record" aria-hidden="true">
               <svg class="disc" id="disc" viewBox="-50 -50 100 100">
                 <defs>
@@ -118,7 +118,7 @@
         </div>
       </div>
 
-      <div class="col-lg-5">
+      <div class="info-col col-lg">
         <div class="info">
           <img id="cover-small" class="cover-small" width="160" height="160" alt="" hidden>
           <div aria-live="polite">
@@ -146,14 +146,14 @@
               <input id="volume" class="form-range" type="range" min="0" max="100" step="1" aria-label="Volume">
             </div>
           </div>
+          <div id="upnext" class="upnext dropup" hidden>
+            <button id="upnext-button" class="upnext-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Show the queue"><span class="upnext-label">Up next</span> <span class="text-truncate"><span id="upnext-title" class="q-title"></span> <span id="upnext-artist" class="q-artist"></span></span> <i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+            <div class="dropdown-menu queue-panel"><ol id="queue" class="list-unstyled mb-0" tabindex="0" aria-label="Queue"></ol></div>
+          </div>
         </div>
       </div>
     </main>
 
-    <section id="upnext" class="upnext" aria-labelledby="upnext-title">
-      <h2 id="upnext-title">Up next</h2>
-      <ol id="queue" class="row list-unstyled mb-0 gy-2"></ol>
-    </section>
   </div>
 
   <div class="modal fade" id="setup" tabindex="-1" aria-labelledby="setup-title" aria-hidden="true">
@@ -215,6 +215,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

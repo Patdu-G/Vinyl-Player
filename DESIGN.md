@@ -11,7 +11,7 @@
 Source: https://developer.spotify.com/personal/documentation/design
 
 ## Type
-Libre Franklin (titles, interface) and Besley (artist, "Up next"), after old jazz sleeves.
+Libre Franklin (titles, interface) and Besley (artist, "Up next" label), after old jazz sleeves.
 
 ## Color
 `js/palette.js` takes two hues from the cover. Each look in `css/styles.css` sets only lightness, so contrast holds for any cover (text 4.5:1 or better, controls 3:1).
@@ -24,6 +24,7 @@ Libre Franklin (titles, interface) and Besley (artist, "Up next"), after old jaz
 | Night | Near black, dim record, cover shown |
 
 ## Views
+- The record and cover get the space: about two thirds of a laptop window. Up next is one line under the volume; the full queue opens from it.
 - Turntable: walnut deck seen from above (drawn with an SVG noise filter), always light text on dark wood. The cover becomes a small still picture beside the title.
 - Vinyl colors use the cover's extracted hues, never the cover image itself.
 - At rest: the sleeve and all text fade out; only the record and a clock stay. Any input brings everything back.

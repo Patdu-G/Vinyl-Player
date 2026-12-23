@@ -2,7 +2,7 @@
    Each look only decides lightness, so text contrast holds for any cover. */
 :root {
   --h: 40; --c: .1; --h2: 70; --c2: .12;
-  --s: min(31vw, 56vh);
+  --s: min(36.5vw, 74vh); --stage: 1.82;
   --font-display: "Libre Franklin", "Segoe UI", "Noto Sans", sans-serif;
   --font-serif: Besley, Georgia, "Noto Serif", serif;
   --bs-body-font-family: var(--font-display);
@@ -51,7 +51,7 @@ body {
   overflow-x: hidden;
 }
 .resting { cursor: none; }
-.loading main, .loading .upnext { visibility: hidden; } /* until the first song is ready */
+.loading main { visibility: hidden; } /* until the first song is ready */
 .screen {
   position: relative;
   min-height: 100vh; min-height: 100dvh;
@@ -116,7 +116,7 @@ body {
 }
 
 /* Stage: the sleeve never moves; the record slides out from behind it. */
-.stage { position: relative; width: calc(var(--s) * 1.82); height: var(--s); margin-inline: auto; }
+.stage { position: relative; width: calc(var(--s) * var(--stage)); height: var(--s); margin-inline: auto; }
 .sleeve {
   position: absolute; inset: 0 auto 0 0; width: var(--s);
   border-radius: 8px; background: var(--accent);
@@ -125,6 +125,8 @@ body {
 .sleeve img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 .sleeve img[hidden] { display: none; }
 .deck { position: absolute; width: calc(var(--s) * .96); height: calc(var(--s) * .96); left: calc(var(--s) * .72); top: calc(var(--s) * .02); }
+.record, .platter { overflow: clip; } /* the corners of a turning square would add scrollbars */
+#platter { display: block; width: 100%; height: 100%; }
 .record { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 .8rem 2rem rgb(0 0 0 / .35); transition: transform .7s cubic-bezier(.5, 0, .2, 1), opacity .5s ease; }
 .tucked .record { transform: translateX(-73%); }
 .disc { display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
@@ -158,15 +160,16 @@ body {
 [data-look=night] .arm-layer { opacity: .5; }
 
 /* Song */
+.info-col { min-width: 0; }
 .info { padding-left: clamp(1rem, 2.5vw, 3rem); }
 .title {
   font-weight: 800; letter-spacing: -.03em; line-height: 1; margin: 0; padding-bottom: .08em;
-  font-size: clamp(2.25rem, min(5.2vw, 11vh), 7.5rem);
+  font-size: clamp(2.25rem, min(4.3vw, 11vh), 6.5rem);
   text-wrap: balance; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
-.title.long { font-size: clamp(1.75rem, min(3.6vw, 8vh), 5rem); line-height: 1.05; }
-.title.very-long { font-size: clamp(1.4rem, min(2.6vw, 6vh), 3.6rem); line-height: 1.1; -webkit-line-clamp: 4; line-clamp: 4; }
+.title.long { font-size: clamp(1.75rem, min(3.1vw, 8vh), 4.4rem); line-height: 1.05; }
+.title.very-long { font-size: clamp(1.4rem, min(2.3vw, 6vh), 3.2rem); line-height: 1.1; -webkit-line-clamp: 4; line-clamp: 4; }
 .artist { font: 500 clamp(1.15rem, 1.9vw, 2.4rem)/1.3 var(--font-serif); color: var(--soft); margin: .6em 0 0; overflow-wrap: anywhere; }
 .times { margin-top: clamp(1.25rem, 3.5vh, 2.75rem); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--soft); }
 .track { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
@@ -175,9 +178,17 @@ body {
 .open-link { color: var(--ink); font-weight: 600; text-decoration: none; padding-block: .6rem; }
 .open-link:hover { color: var(--ink); text-decoration: underline; }
 
-/* Up next */
-.upnext { border-top: 1px solid var(--line); padding-top: 1rem; }
-.upnext h2 { font: 500 1.1rem var(--font-serif); color: var(--soft); margin-bottom: .75rem; }
+/* Up next: one line under the volume; the rest of the queue opens above it. */
+.upnext { margin-top: .5rem; max-width: 27rem; }
+.upnext-button { display: flex; align-items: center; gap: .6rem; max-width: 100%; min-height: 2.75rem; padding: 0; border: 0; border-radius: .5rem; background: none; color: var(--ink); text-align: left; }
+.upnext-button:hover .q-title { text-decoration: underline; }
+.upnext-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.upnext-label { flex: none; font: 500 1rem var(--font-serif); color: var(--soft); }
+.upnext-button .q-artist { margin-left: .3rem; }
+.queue-panel { width: min(22rem, calc(100vw - 2rem)); padding: 0; }
+.queue-panel ol { max-height: min(24rem, 60vh); overflow-y: auto; padding: .6rem 1rem; scrollbar-color: var(--soft) transparent; border-radius: inherit; }
+.queue-panel ol:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.queue-panel li { padding-block: .45rem; }
 .q-art { width: 48px; height: 48px; border-radius: 4px; object-fit: contain; flex: none; }
 .q-title { font-weight: 600; }
 .q-artist { color: var(--soft); font-size: .95rem; }
@@ -202,18 +213,10 @@ body {
 .invalid-feedback { color: var(--ink); font-weight: 600; }
 .toast { --bs-toast-bg: var(--ink); --bs-toast-color: var(--bg); --bs-toast-border-width: 0; font-weight: 600; }
 
-@media (max-width: 991.98px) {
-  :root { --s: min(48vw, 34vh); }
-  .info { padding: 2rem 0 0; }
-  .title { font-size: clamp(2.1rem, 8vw, 4.5rem); }
-  [data-view=turntable] { --s: min(74vw, 38vh); }
-  [data-view=turntable] .cover-small { width: 5.5rem; margin-bottom: 1rem; }
-  .rest-clock { width: 100%; top: 68%; padding: 0 1rem; text-align: center; }
-}
-@media (max-width: 575.98px) { .btn-line#connect { width: 2.75rem; padding: 0; } #mini-open { display: none; } header .tools { gap: .4rem !important; } }
 /* Volume and devices */
+.output > .dropdown { min-width: 0; }
 .output { margin-top: clamp(.9rem, 2.2vh, 1.75rem); max-width: 27rem; }
-.device { max-width: 14rem; display: flex; align-items: center; gap: .5rem; }
+.device { max-width: min(14rem, 100%); display: flex; align-items: center; gap: .5rem; }
 .form-range { flex: 1; min-width: 6rem; height: 2.75rem; }
 .form-range::-webkit-slider-runnable-track { background: var(--line); height: 4px; }
 .form-range::-webkit-slider-thumb { background: var(--ink); margin-top: -.375rem; }
@@ -260,7 +263,7 @@ body {
 /* Turntable view: a walnut deck seen from above. The text keeps light colours in every light. */
 .platter, .cover-small { display: none; }
 [data-view=turntable] {
-  --s: min(43vw, 59vh);
+  --s: min(46vw, 72vh); --stage: 1.24;
   --bg: oklch(.27 .045 50); --ink: oklch(.95 .02 75); --soft: oklch(.85 .035 75); --line: oklch(.95 .02 75 / .34);
   --accent: oklch(.8 var(--c2) var(--h2)); --on-accent: oklch(.2 .03 var(--h2)); --surface: oklch(.22 .03 50);
 }
@@ -277,7 +280,7 @@ body {
 [data-view=turntable] .cover-small[hidden] { display: none; }
 [data-view=turntable] .title { font-size: clamp(1.9rem, min(4vw, 8vh), 5.5rem); -webkit-line-clamp: 2; line-clamp: 2; }
 [data-view=turntable] .title.long, [data-view=turntable] .title.very-long { font-size: clamp(1.5rem, min(2.7vw, 6vh), 3.6rem); }
-[data-view=turntable] .stage { width: calc(var(--s) * 1.24); height: calc(var(--s) * 1.08); }
+[data-view=turntable] .stage { width: calc(var(--s) * var(--stage)); height: calc(var(--s) * 1.08); }
 [data-view=turntable] .deck { width: var(--s); height: var(--s); left: calc(var(--s) * .06); top: calc(var(--s) * .04); }
 [data-view=turntable] .platter { display: block; position: absolute; inset: -4%; width: 108%; height: 108%; border-radius: 50%; box-shadow: 0 .9rem 2.2rem rgb(0 0 0 / .55); }
 .platter-rim { fill: oklch(.72 .008 80); }
@@ -288,20 +291,33 @@ body {
 [data-view=turntable] .arm-base { r: 9px; fill: oklch(.3 .01 60); stroke: oklch(.62 .01 80); stroke-width: .8; }
 [data-view=turntable] .btn-play { box-shadow: 0 .3rem .7rem rgb(0 0 0 / .45), inset 0 0 0 3px rgb(255 255 255 / .22); }
 
-@media (min-width: 992px) and (max-height: 760px) {
-  [data-view=turntable] { --s: min(43vw, 56vh); }
-  [data-view=turntable] .cover-small { width: 13vh; min-width: 4.5rem; margin-bottom: .5rem; }
-  [data-view=turntable] .title { font-size: clamp(1.7rem, 6.4vh, 3rem); }
-  [data-view=turntable] .title:is(.long, .very-long) { font-size: clamp(1.3rem, 4.2vh, 2.2rem); }
-  [data-view=turntable] .output { margin-top: .75rem; }
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  :root { --s: min(33vw, 74vh); }
+  [data-view=turntable] { --s: min(43vw, 72vh); }
+}
+
+@media (min-width: 992px) and (max-height: 700px) {
+  .title.very-long { font-size: clamp(1.3rem, 4.2vh, 2rem); }
+  [data-view=turntable] .cover-small { width: 12vh; margin-bottom: .6rem; }
+  .info .times, .info .controls, .info .output { margin-top: .8rem; }
 }
 
 /* At rest: only the record and a clock. */
-.rest-clock { position: fixed; z-index: 1; right: 0; width: 41.666%; top: 50%; transform: translateY(-50%); margin: 0; padding-left: clamp(1rem, 2.5vw, 3rem); font-weight: 800; letter-spacing: -.03em; font-size: clamp(3rem, 7vw, 9rem); line-height: 1; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
-header, .info, .upnext { transition: opacity 1.2s ease; }
+.rest-clock { position: fixed; z-index: 1; left: calc(clamp(1rem, 2.6vw, 3rem) + var(--s) * var(--stage)); right: 0; top: 50%; white-space: nowrap; transform: translateY(-50%); margin: 0; padding-left: clamp(1rem, 2.5vw, 3rem); font-weight: 800; letter-spacing: -.03em; font-size: clamp(3rem, 5.4vw, 8rem); line-height: 1; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
+header, .info { transition: opacity 1.2s ease; }
 .at-rest .rest-clock { opacity: 1; }
-.at-rest :is(header, .info, .upnext) { opacity: 0; pointer-events: none; }
+.at-rest :is(header, .info) { opacity: 0; pointer-events: none; }
 .at-rest .sleeve { visibility: hidden; }
+
+@media (max-width: 991.98px) {
+  :root { --s: min(50vw, 42vh); }
+  .info { padding: 2rem 0 0; }
+  .title { font-size: clamp(2.1rem, 8vw, 4.5rem); }
+  [data-view=turntable] { --s: min(68vw, 36vh); }
+  [data-view=turntable] .cover-small { width: 5.5rem; margin-bottom: 1rem; }
+  .rest-clock { left: 0; top: 68%; padding: 0 1rem; text-align: center; }
+}
+@media (max-width: 575.98px) { .btn-line#connect { width: 2.75rem; padding: 0; } #mini-open { display: none; } header .tools { gap: .4rem !important; } }
 
 /* Narrow phones: keep the buttons and the Spotify link on one line. */
 @media (max-width: 400px) {
@@ -316,8 +332,8 @@ header, .info, .upnext { transition: opacity 1.2s ease; }
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --s: min(29vw, 62vh); }
   .screen { --pad: .9rem; gap: 0; }
-  main .col-lg-7 { width: 56%; }
-  main .col-lg-5 { width: 44%; }
+  main .stage-col { width: 56%; }
+  main .info-col { width: 44%; }
   .info { padding: 0 0 0 1rem; }
   .title { font-size: clamp(1.5rem, 4.2vw, 2.4rem); }
   .title.long, .title.very-long { font-size: clamp(1.2rem, 2.9vw, 1.7rem); }
@@ -326,7 +342,7 @@ header, .info, .upnext { transition: opacity 1.2s ease; }
   .btn-play { width: 3.5rem; height: 3.5rem; font-size: 1.8rem; }
   .controls .btn-square { width: 2.9rem; height: 2.9rem; }
   .upnext, .output { display: none !important; }
-  [data-view=turntable] { --s: min(40vw, 60vh); }
+  [data-view=turntable] { --s: min(40vw, 58vh); }
   [data-view=turntable] .cover-small { display: none; }
 }
 @media (display-mode: fullscreen) and (pointer: coarse) { #fullscreen { display: none; } }
