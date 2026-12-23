@@ -20,7 +20,7 @@ If you connected before the record shelf existed, log in once more: the shelf ne
 - **Mini player**: a small window that stays on top of other windows (Chrome and Edge). Keep the main page open behind it.
 - **Install**: the online version can be installed from Chrome or Edge, with its own window and taskbar icon.
 - **Volume and devices**: scroll the mouse wheel, use the slider, or pick another device.
-- **Lamp menu**: light, turntable view, record color (black, clear, marbled, match the cover), and fading to a record and clock after 3 quiet minutes.
+- **Lamp menu**: light, turntable view, record color (black, clear, marbled, match the cover), and the screensaver (giant record, clock, cover and song) after 3 quiet minutes.
 - **Record shelf**: albums from your last 50 plays. Click one to put it on.
 - **Search**: finds songs and albums. Enter plays the first result.
 
@@ -33,7 +33,7 @@ If you connected before the record shelf existed, log in once more: the shelf ne
 | / | Search |
 | S | Record shelf |
 | M | Mini player |
-| I | Fade to record and clock now |
+| I | Start the screensaver now |
 | N | Night on or off |
 | F | Full screen |
 

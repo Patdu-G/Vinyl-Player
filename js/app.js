@@ -84,13 +84,19 @@ function drawSong(song, colours) {
   for (const [name, value] of Object.entries(colours)) root.style.setProperty(`--${name}`, value);
   const title = song?.title ?? clockText();
   $('title').textContent = title; $('title').title = song ? title : '';
-  $('title').classList.toggle('long', title.length > 22 && title.length <= 50);
-  $('title').classList.toggle('very-long', title.length > 50);
+  for (const id of ['title', 'rest-title']) {
+    $(id).classList.toggle('long', title.length > 22 && title.length <= 50);
+    $(id).classList.toggle('very-long', title.length > 50);
+  }
+  $('rest-title').textContent = song?.title ?? ''; $('rest-artist').textContent = song?.artist ?? '';
+  document.body.classList.toggle('no-song', !song);
   $('artist').textContent = song?.artist ?? `Nothing is playing. Start a song in Spotify${PhoneSource ? '' : ' on any device'}.`;
   $('player').hidden = !song;
-  $('cover').hidden = !song?.cover;
-  if (song?.cover) { $('cover').src = $('cover-small').src = song.cover; $('cover').alt = $('cover-small').alt = `Cover of ${song.album}`; } else { $('cover').removeAttribute('src'); $('cover-small').removeAttribute('src'); }
-  $('cover-small').hidden = !song?.cover;
+  for (const id of ['cover', 'cover-small', 'rest-cover']) {
+    $(id).hidden = !song?.cover;
+    if (song?.cover) $(id).src = song.cover; else $(id).removeAttribute('src');
+  }
+  if (song?.cover) $('cover').alt = $('cover-small').alt = `Cover of ${song.album}`;
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg');
   $('open').hidden = !song?.link;
   if (song?.link) $('open').href = song.link;
@@ -247,20 +253,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { st
 
 const OPEN = '.modal.show, .offcanvas.show, .dropdown-menu.show';
 const REST_AFTER = 180000;
-let hideTimer, restTimer, restedAt = 0;
+let hideTimer, restTimer, leaveTimer, restedAt = 0;
 function wake() {
-  document.body.classList.remove('resting', 'at-rest');
-  clearTimeout(hideTimer); clearTimeout(restTimer);
+  document.body.classList.remove('resting', 'leaving', 'at-rest');
+  clearTimeout(leaveTimer); clearTimeout(hideTimer); clearTimeout(restTimer);
   hideTimer = setTimeout(() => document.body.classList.add('resting'), 5000);
   if (prefs.rest) restTimer = setTimeout(goToRest, REST_AFTER);
 }
 function goToRest() {
   if (document.querySelector(OPEN)) { wake(); return; }
   document.activeElement?.blur();
-  document.body.classList.add('resting', 'at-rest'); restedAt = Date.now();
+  document.body.classList.add('resting', 'leaving'); restedAt = Date.now();
+  clearTimeout(leaveTimer);
+  leaveTimer = setTimeout(() => document.body.classList.add('at-rest'), calm.matches ? 0 : 350);
 }
 // Fading things moves what is under the pointer, so ignore the first moment after resting.
-for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(type, () => { if (Date.now() - restedAt > 400) wake(); }, { passive: true });
+for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(type, () => { if (Date.now() - restedAt > 750) wake(); }, { passive: true });
 
 addEventListener('wheel', (e) => {
   if (e.ctrlKey || !e.deltaY || document.querySelector(OPEN) || root.scrollHeight > innerHeight + 1) return;

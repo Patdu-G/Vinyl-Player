@@ -302,12 +302,50 @@ body {
   .info .times, .info .controls, .info .output { margin-top: .8rem; }
 }
 
-/* At rest: only the record and a clock. */
-.rest-clock { position: fixed; z-index: 1; left: calc(clamp(1rem, 2.6vw, 3rem) + var(--s) * var(--stage)); right: 0; top: 50%; white-space: nowrap; transform: translateY(-50%); margin: 0; padding-left: clamp(1rem, 2.5vw, 3rem); font-weight: 800; letter-spacing: -.03em; font-size: clamp(3rem, 5.4vw, 8rem); line-height: 1; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
-header, .info { transition: opacity 1.2s ease; }
-.at-rest .rest-clock { opacity: 1; }
-.at-rest :is(header, .info) { opacity: 0; pointer-events: none; }
-.at-rest .sleeve { visibility: hidden; }
+/* At rest: a giant record running off the edge; clock, cover and song beside it.
+   .leaving fades the page out first, then .at-rest swaps the layout. Covers switch, they never fade. */
+header, .deck, .info > :not(.cover-small) { transition: opacity .35s ease; }
+.leaving :is(header, .info > :not(.cover-small)), .leaving:not(.at-rest) .deck { opacity: 0; }
+.at-rest :is(header, .info) { pointer-events: none; }
+.at-rest :is(.sleeve, .cover-small) { visibility: hidden; }
+.rest {
+  --cover: min(60vh, 34vw);
+  position: fixed; z-index: 1; inset: 0 clamp(1rem, 2.6vw, 3rem) 0 58.5vw;
+  display: flex; flex-direction: column; justify-content: center;
+  visibility: hidden; pointer-events: none;
+}
+.at-rest .rest { visibility: visible; }
+.rest p { margin: 0; opacity: 0; }
+.at-rest .rest p { opacity: 1; transition: opacity .8s ease; }
+.rest .rest-clock { font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: clamp(1.35rem, min(3vw, 6.2vh), 4.5rem); }
+.rest-cover { display: block; width: var(--cover); height: var(--cover); object-fit: contain; margin: 3vh 0 3.4vh; border-radius: 8px; box-shadow: 0 1rem 2.2rem rgb(0 0 0 / .35); }
+.rest-cover[hidden] { display: none; }
+.rest-title, .rest-artist { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.rest-title { font-weight: 800; letter-spacing: -.03em; line-height: 1.12; padding-bottom: .06em; font-size: clamp(1.35rem, min(3.1vw, 6.5vh), 4.75rem); }
+.rest-title:is(.long, .very-long) { font-size: clamp(1.15rem, min(2.3vw, 4.8vh), 3.5rem); }
+.rest .rest-artist { -webkit-line-clamp: 1; line-clamp: 1; margin-top: .3em; font: 500 clamp(1rem, min(1.7vw, 3.5vh), 2.5rem)/1.35 var(--font-serif); color: var(--soft); }
+
+.at-rest { --r: max(min(65vw, 136vh), 108vh); }
+.at-rest .stage .deck { position: fixed; width: var(--r); height: var(--r); left: calc(46vw - var(--r)); top: calc(50vh - var(--r) / 2); }
+[data-view=sleeve] .at-rest .tucked .record { transform: translateX(-105%); }
+/* Nothing playing: a still record and a large clock. */
+[data-view=sleeve] .at-rest.no-song .tucked .record { transform: none; }
+.no-song .rest-title, .no-song .rest-artist { display: none; }
+.no-song .rest .rest-clock { font-size: clamp(3rem, 6.4vw, 8rem); }
+
+/* Upright screens: the record runs off the top, the song sits below it. */
+@media (max-aspect-ratio: 1/1) {
+  .rest { --cover: min(74vw, 34vh); inset: 42vh 1.25rem 0; align-items: center; text-align: center; }
+  .rest .rest-clock { font-size: clamp(1.35rem, 3.4vh, 3rem); }
+  .rest-cover { margin: 2vh 0 2.2vh; }
+  .rest-title { font-size: clamp(1.4rem, 3.8vh, 3rem); }
+  .rest-title:is(.long, .very-long) { font-size: clamp(1.15rem, 2.7vh, 2.2rem); }
+  .rest .rest-artist { font-size: clamp(1rem, 2.1vh, 1.7rem); }
+  .at-rest { --r: max(118vw, 62vh); }
+  .at-rest .stage .deck { left: calc(50vw - var(--r) / 2); top: calc(39vh - var(--r)); }
+  .at-rest .arm-layer { display: none; } /* only a stray corner of it would show */
+  [data-view=sleeve] .at-rest .tucked .record { transform: translateY(-105%); }
+}
 
 @media (max-width: 991.98px) {
   :root { --s: min(50vw, 42vh); }
@@ -315,7 +353,6 @@ header, .info { transition: opacity 1.2s ease; }
   .title { font-size: clamp(2.1rem, 8vw, 4.5rem); }
   [data-view=turntable] { --s: min(68vw, 36vh); }
   [data-view=turntable] .cover-small { width: 5.5rem; margin-bottom: 1rem; }
-  .rest-clock { left: 0; top: 68%; padding: 0 1rem; text-align: center; }
 }
 @media (max-width: 575.98px) { .btn-line#connect { width: 2.75rem; padding: 0; } #mini-open { display: none; } header .tools { gap: .4rem !important; } }
 

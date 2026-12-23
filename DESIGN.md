@@ -27,7 +27,7 @@ Libre Franklin (titles, interface) and Besley (artist, "Up next" label), after o
 - The record and cover get the space: about two thirds of a laptop window. Up next is one line under the volume; the full queue opens from it.
 - Turntable: walnut deck seen from above (drawn with an SVG noise filter), always light text on dark wood. The cover becomes a small still picture beside the title.
 - Vinyl colors use the cover's extracted hues, never the cover image itself.
-- At rest: the sleeve and all text fade out; only the record and a clock stay. Any input brings everything back.
+- At rest (screensaver): a giant record runs off the left edge, with a small clock, a large still cover, and the title and artist below it on the right. On upright screens the record runs off the top. When the song changes the record slides out of view and the next slides in. Any input brings everything back.
 - Mini player: 360 x 150, still cover with the record peeking out. Styles in `css/mini.css`, colors shared with the page.
 - Shelf and search show whole covers with 8px or 4px corners; names sit below or beside them.
 
