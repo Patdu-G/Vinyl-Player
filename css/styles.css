@@ -1,0 +1,227 @@
+/* --h/--c: main cover hue and chroma. --h2/--c2: accent. Set by js/app.js.
+   Each look only decides lightness, so text contrast holds for any cover. */
+:root {
+  --h: 40; --c: .1; --h2: 70; --c2: .12;
+  --s: min(31vw, 56vh);
+  --font-display: "Libre Franklin", "Segoe UI", "Noto Sans", sans-serif;
+  --font-serif: Besley, Georgia, "Noto Serif", serif;
+  --bs-body-font-family: var(--font-display);
+}
+[data-look=morning] {
+  --bg: oklch(.91 calc(var(--c) * .4) var(--h));
+  --ink: oklch(.25 calc(var(--c) * .4) var(--h));
+  --soft: oklch(.41 calc(var(--c) * .4) var(--h));
+  --line: oklch(.25 .03 var(--h) / .3);
+  --accent: oklch(.47 var(--c2) var(--h2));
+  --on-accent: oklch(.98 .01 var(--h2));
+  --surface: oklch(.97 .01 var(--h));
+}
+[data-look=afternoon] {
+  --bg: oklch(.77 var(--c) var(--h));
+  --ink: oklch(.2 calc(var(--c) * .4) var(--h));
+  --soft: oklch(.31 calc(var(--c) * .4) var(--h));
+  --line: oklch(.2 .03 var(--h) / .4);
+  --accent: oklch(.36 var(--c2) var(--h2));
+  --on-accent: oklch(.98 .01 var(--h2));
+  --surface: oklch(.95 .02 var(--h));
+}
+[data-look=evening] {
+  --bg: oklch(.29 calc(var(--c) * .7) var(--h));
+  --ink: oklch(.95 .02 var(--h));
+  --soft: oklch(.81 .04 var(--h));
+  --line: oklch(.95 .02 var(--h) / .3);
+  --accent: oklch(.77 var(--c2) var(--h2));
+  --on-accent: oklch(.2 .03 var(--h2));
+  --surface: oklch(.24 calc(var(--c) * .4) var(--h));
+}
+[data-look=night] {
+  --bg: oklch(.1 calc(var(--c) * .1) var(--h));
+  --ink: oklch(.68 .03 var(--h));
+  --soft: oklch(.58 .025 var(--h));
+  --line: oklch(.68 .02 var(--h) / .25);
+  --accent: oklch(.6 calc(var(--c2) * .7) var(--h2));
+  --on-accent: oklch(.1 .01 var(--h2));
+  --surface: oklch(.17 .012 var(--h));
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  transition: background-color 1.2s ease, color 1.2s ease;
+  overflow-x: hidden;
+}
+.resting { cursor: none; }
+.loading main, .loading .upnext { visibility: hidden; } /* until the first song is ready */
+.screen {
+  position: relative;
+  min-height: 100vh; min-height: 100dvh;
+  --pad: clamp(1rem, 2.6vw, 3rem);
+  padding: max(var(--pad), env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(var(--pad), env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+  gap: 1rem;
+}
+
+/* Light in the room: window panes by day, a lamp in the evening, none at night. */
+.light { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.light::before {
+  content: ""; position: absolute; opacity: 0; transition: opacity 1.2s ease;
+}
+[data-look=morning] .light::before, [data-look=afternoon] .light::before {
+  opacity: .42; inset: -20% 30% -20% -12%;
+  transform: skewX(-24deg);
+  background: repeating-linear-gradient(90deg, #fff 0 24%, transparent 24.6% 27%);
+  -webkit-mask-image: linear-gradient(100deg, #000, transparent 85%);
+  mask-image: linear-gradient(100deg, #000, transparent 85%);
+}
+[data-look=afternoon] .light::before { opacity: .2; inset: -20% -10% -20% 46%; transform: skewX(14deg); }
+[data-look=evening] .light::before {
+  opacity: 1; inset: 0;
+  background: radial-gradient(60vw 75vh at 30% 38%, oklch(.75 .11 65 / .26), transparent);
+}
+
+/* Header */
+.in-app #connect, .in-app #fullscreen { display: none; }
+.clock { white-space: nowrap; font-weight: 600; font-size: clamp(1.1rem, 1.6vw, 1.75rem); font-variant-numeric: tabular-nums; }
+.tools, #connect { transition: opacity .3s ease; }
+#connect { white-space: nowrap; }
+.resting .tools, .resting.connected #connect { opacity: 0; }
+.resting.connected #connect:focus-visible, .tools:focus-within, .tools:has(.show) { opacity: 1; }
+
+.btn { --bs-btn-font-weight: 600; --bs-btn-border-radius: .5rem; --bs-btn-disabled-opacity: .4; }
+.btn-line {
+  --bs-btn-color: var(--ink); --bs-btn-border-color: var(--line);
+  --bs-btn-hover-color: var(--bg); --bs-btn-hover-bg: var(--ink); --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-color: var(--bg); --bs-btn-active-bg: var(--soft); --bs-btn-active-border-color: var(--soft);
+  --bs-btn-disabled-color: var(--ink); --bs-btn-disabled-border-color: var(--line);
+  min-height: 2.75rem;
+}
+.btn-square { width: 2.75rem; padding: 0; font-size: 1.15rem; }
+.btn-solid, .btn-play {
+  --bs-btn-color: var(--on-accent); --bs-btn-bg: var(--accent); --bs-btn-border-color: var(--accent);
+  --bs-btn-hover-color: var(--bg); --bs-btn-hover-bg: var(--ink); --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-color: var(--bg); --bs-btn-active-bg: var(--soft); --bs-btn-active-border-color: var(--soft);
+  --bs-btn-disabled-color: var(--on-accent); --bs-btn-disabled-bg: var(--accent); --bs-btn-disabled-border-color: var(--accent);
+  min-height: 2.75rem;
+}
+.btn-play { width: 4.25rem; height: 4.25rem; padding: 0; border-radius: 50%; font-size: 2.1rem; line-height: 1; }
+.controls .btn-square { width: 3.25rem; height: 3.25rem; border-radius: 50%; font-size: 1.5rem; }
+.btn:focus-visible, a:focus-visible, .dropdown-item:focus-visible {
+  outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: none;
+}
+
+/* Stage: the sleeve never moves; the record slides out from behind it. */
+.stage { position: relative; width: calc(var(--s) * 1.82); height: var(--s); margin-inline: auto; }
+.sleeve {
+  position: absolute; inset: 0 auto 0 0; width: var(--s);
+  border-radius: 8px; background: var(--accent);
+  box-shadow: 0 1.2rem 2.6rem rgb(0 0 0 / .32), .3rem 0 .7rem rgb(0 0 0 / .3);
+}
+.sleeve img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.sleeve img[hidden] { display: none; }
+.deck { position: absolute; width: calc(var(--s) * .96); height: calc(var(--s) * .96); left: calc(var(--s) * .72); top: calc(var(--s) * .02); }
+.record { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 .8rem 2rem rgb(0 0 0 / .35); transition: transform .7s cubic-bezier(.5, 0, .2, 1), opacity .5s ease; }
+.tucked .record { transform: translateX(-73%); }
+.disc { display: block; width: 100%; height: 100%; border-radius: 50%; will-change: transform; }
+.vinyl { fill: oklch(.17 .02 var(--h)); }
+.grooves { fill: none; stroke: oklch(.34 .025 var(--h)); stroke-width: .22; }
+.label { fill: var(--accent); }
+.label-half { fill: oklch(.93 .03 var(--h)); }
+.label-ring { fill: none; stroke: oklch(.2 .03 var(--h) / .4); stroke-width: .25; }
+.label-text { font: 800 3.5px var(--font-display); text-anchor: middle; fill: oklch(.2 .04 var(--h)); }
+.label-text-low { fill: var(--on-accent); }
+.hole { fill: var(--bg); }
+.sheen {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 20deg, transparent 0 6%, rgb(255 255 255 / .17) 11%, transparent 17% 54%, rgb(255 255 255 / .12) 61%, transparent 68%);
+  -webkit-mask-image: radial-gradient(circle, transparent 24.5%, #000 25%);
+  mask-image: radial-gradient(circle, transparent 24.5%, #000 25%);
+}
+.arm-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 .3rem .3rem rgb(0 0 0 / .35)); }
+.arm { transform-origin: 0 0; transition: transform .7s cubic-bezier(.4, 0, .2, 1); }
+.arm-base { fill: oklch(.42 .015 var(--h)); }
+.arm-pivot { fill: oklch(.9 .01 var(--h)); }
+.arm-tube { fill: none; stroke: oklch(.86 .012 var(--h)); stroke-width: 1.5; stroke-linecap: round; }
+.arm-weight, .arm-head { fill: oklch(.55 .015 var(--h)); }
+
+/* Night dims the room and the record. The cover itself is never altered (Spotify's rules). */
+[data-look=night] .label-half { fill: oklch(.45 .03 var(--h)); }
+[data-look=night] .sheen { opacity: .4; }
+[data-look=night] .arm-layer { opacity: .5; }
+
+/* Song */
+.info { padding-left: clamp(1rem, 2.5vw, 3rem); }
+.title {
+  font-weight: 800; letter-spacing: -.03em; line-height: 1; margin: 0; padding-bottom: .08em;
+  font-size: clamp(2.25rem, min(5.2vw, 11vh), 7.5rem);
+  text-wrap: balance; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+.title.long { font-size: clamp(1.75rem, min(3.6vw, 8vh), 5rem); line-height: 1.05; }
+.title.very-long { font-size: clamp(1.4rem, min(2.6vw, 6vh), 3.6rem); line-height: 1.1; -webkit-line-clamp: 4; line-clamp: 4; }
+.artist { font: 500 clamp(1.15rem, 1.9vw, 2.4rem)/1.3 var(--font-serif); color: var(--soft); margin: .6em 0 0; overflow-wrap: anywhere; }
+.times { margin-top: clamp(1.25rem, 3.5vh, 2.75rem); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--soft); }
+.track { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.track-fill { height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.controls { margin-top: clamp(1rem, 2.6vh, 2rem); }
+.open-link { color: var(--ink); font-weight: 600; text-decoration: none; padding-block: .6rem; }
+.open-link:hover { color: var(--ink); text-decoration: underline; }
+
+/* Up next */
+.upnext { border-top: 1px solid var(--line); padding-top: 1rem; }
+.upnext h2 { font: 500 1.1rem var(--font-serif); color: var(--soft); margin-bottom: .75rem; }
+.q-art { width: 48px; height: 48px; border-radius: 4px; object-fit: contain; flex: none; }
+.q-title { font-weight: 600; }
+.q-artist { color: var(--soft); font-size: .95rem; }
+
+/* Menu, dialog, toast */
+.dropdown-menu {
+  --bs-dropdown-bg: var(--surface); --bs-dropdown-color: var(--ink); --bs-dropdown-border-color: var(--line);
+  --bs-dropdown-link-color: var(--ink); --bs-dropdown-link-hover-color: var(--surface); --bs-dropdown-link-hover-bg: var(--ink);
+  --bs-dropdown-link-active-bg: var(--accent); --bs-dropdown-link-active-color: var(--on-accent);
+  --bs-dropdown-item-padding-y: .6rem;
+}
+.modal { --bs-modal-bg: var(--surface); --bs-modal-color: var(--ink); --bs-modal-border-color: var(--line); --bs-modal-header-border-color: var(--line); --bs-modal-footer-border-color: var(--line); }
+.modal-title { font-weight: 800; font-size: 1.4rem; }
+.modal a { color: var(--ink); font-weight: 600; }
+.modal .btn-line { --bs-btn-hover-color: var(--surface); }
+[data-look=evening] .btn-close, [data-look=night] .btn-close { filter: invert(1); }
+.steps { padding-left: 1.25rem; }
+.steps li { margin-bottom: 1rem; }
+.uri { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); overflow-wrap: anywhere; }
+.form-control, .form-control:focus { background: transparent; color: var(--ink); border-color: var(--soft); }
+.form-control:focus { box-shadow: 0 0 0 3px var(--line); }
+.invalid-feedback { color: var(--ink); font-weight: 600; }
+.toast { --bs-toast-bg: var(--ink); --bs-toast-color: var(--bg); --bs-toast-border-width: 0; font-weight: 600; }
+
+@media (max-width: 991.98px) {
+  :root { --s: min(48vw, 34vh); }
+  .info { padding: 2rem 0 0; }
+  .title { font-size: clamp(2.1rem, 8vw, 4.5rem); }
+}
+/* Narrow phones: keep the buttons and the Spotify link on one line. */
+@media (max-width: 400px) {
+  .controls { gap: .6rem !important; }
+  .btn-play { width: 3.75rem; height: 3.75rem; }
+  .open-link { margin-left: 0 !important; white-space: nowrap; font-size: .95rem; }
+  .info { padding-top: 1.25rem; }
+  .times { margin-top: 1.1rem; }
+}
+
+/* Phone held sideways: record and song side by side, nothing to scroll. */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --s: min(29vw, 62vh); }
+  .screen { --pad: .9rem; gap: 0; }
+  main .col-lg-7 { width: 56%; }
+  main .col-lg-5 { width: 44%; }
+  .info { padding: 0 0 0 1rem; }
+  .title { font-size: clamp(1.5rem, 4.2vw, 2.4rem); }
+  .title.long, .title.very-long { font-size: clamp(1.2rem, 2.9vw, 1.7rem); }
+  .artist { font-size: 1.1rem; margin-top: .3em; }
+  .times, .controls { margin-top: .8rem; }
+  .btn-play { width: 3.5rem; height: 3.5rem; font-size: 1.8rem; }
+  .controls .btn-square { width: 2.9rem; height: 2.9rem; }
+  .upnext { display: none; }
+}
+@media (display-mode: fullscreen) and (pointer: coarse) { #fullscreen { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition-duration: .01ms !important; }
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-look="evening">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Now playing</title>
+  <meta name="description" content="A full-screen record player that shows what is playing on Spotify.">
+  <meta name="theme-color" content="#1b1720">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@500&family=Libre+Franklin:wght@500;600;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ" crossorigin="anonymous">
+  <link rel="stylesheet" href="css/styles.css?v=5">
+</head>
+<body class="loading">
+  <div class="light" aria-hidden="true"></div>
+
+  <div class="screen container-fluid d-flex flex-column">
+    <header class="d-flex align-items-center justify-content-between gap-3">
+      <time id="clock" class="clock"></time>
+      <div class="d-flex align-items-center gap-2">
+        <div class="tools d-flex gap-2">
+          <div class="dropdown">
+            <button id="look-button" class="btn btn-line btn-square" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Change the lighting">
+              <i class="bi bi-lamp" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end" id="look-menu">
+              <li><button class="dropdown-item" type="button" data-set-look="auto">Follow the clock</button></li>
+              <li><button class="dropdown-item" type="button" data-set-look="morning">Morning</button></li>
+              <li><button class="dropdown-item" type="button" data-set-look="afternoon">Afternoon</button></li>
+              <li><button class="dropdown-item" type="button" data-set-look="evening">Evening</button></li>
+              <li><button class="dropdown-item" type="button" data-set-look="night">Night (dim)</button></li>
+            </ul>
+          </div>
+          <button id="fullscreen" class="btn btn-line btn-square" type="button" aria-label="Full screen">
+            <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+          </button>
+        </div>
+        <button id="connect" class="btn btn-line" type="button" data-bs-toggle="modal" data-bs-target="#setup">
+          <i class="bi bi-spotify" aria-hidden="true"></i> <span id="connect-text">Connect<span class="d-none d-sm-inline"> Spotify</span></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="row flex-grow-1 align-items-center gx-0">
+      <div class="col-lg-7">
+        <div class="stage" id="stage">
+          <div class="deck">
+            <div class="record" aria-hidden="true">
+              <svg class="disc" id="disc" viewBox="-50 -50 100 100">
+                <circle r="50" class="vinyl"/>
+                <g class="grooves">
+                  <circle r="47.5"/><circle r="46"/><circle r="44.5"/><circle r="43"/><circle r="41.5"/>
+                  <circle r="38.6"/><circle r="37.1"/><circle r="35.6"/><circle r="34.1"/>
+                  <circle r="31"/><circle r="29.5"/><circle r="28"/><circle r="26.5"/><circle r="25"/>
+                </g>
+                <circle r="17" class="label"/>
+                <path d="M-17 0A17 17 0 0 1 17 0Z" class="label-half"/>
+                <circle r="14.6" class="label-ring"/>
+                <text y="-6.4" class="label-text">SIDE A</text>
+                <text y="9.4" class="label-text label-text-low">33⅓</text>
+                <circle r="1.5" class="hole"/>
+              </svg>
+              <div class="sheen"></div>
+            </div>
+            <svg class="arm-layer" viewBox="-50 -50 100 100" aria-hidden="true">
+              <g transform="translate(58 -46)">
+                <circle r="6" class="arm-base"/>
+                <g id="arm" class="arm">
+                  <path d="M-9 0H57L66 0" class="arm-tube"/>
+                  <rect x="-12" y="-2.6" width="7" height="5.2" rx="1" class="arm-weight"/>
+                  <rect x="58" y="-1.9" width="9" height="3.8" rx=".8" class="arm-head"/>
+                </g>
+                <circle r="2.4" class="arm-pivot"/>
+              </g>
+            </svg>
+          </div>
+          <div class="sleeve"><img id="cover" width="640" height="640" alt="" hidden></div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="info">
+          <div aria-live="polite">
+            <h1 id="title" class="title"></h1>
+            <p id="artist" class="artist"></p>
+          </div>
+          <div id="player">
+            <div class="d-flex align-items-center gap-3 times">
+              <span id="elapsed">0:00</span>
+              <div class="track flex-grow-1" aria-hidden="true"><div id="bar" class="track-fill"></div></div>
+              <span id="total">0:00</span>
+            </div>
+            <div class="d-flex align-items-center flex-wrap gap-3 controls">
+              <button id="prev" class="btn btn-line btn-square" type="button" aria-label="Previous song"><i class="bi bi-skip-start-fill" aria-hidden="true"></i></button>
+              <button id="toggle" class="btn btn-play" type="button" aria-label="Pause"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
+              <button id="next" class="btn btn-line btn-square" type="button" aria-label="Next song"><i class="bi bi-skip-end-fill" aria-hidden="true"></i></button>
+              <a id="open" class="open-link ms-2" target="_blank" rel="noopener" hidden><i class="bi bi-spotify" aria-hidden="true"></i> Open Spotify</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section id="upnext" class="upnext" aria-labelledby="upnext-title">
+      <h2 id="upnext-title">Up next</h2>
+      <ol id="queue" class="row list-unstyled mb-0 gy-2"></ol>
+    </section>
+  </div>
+
+  <div class="modal fade" id="setup" tabindex="-1" aria-labelledby="setup-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <form class="modal-content" id="setup-form" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title" id="setup-title">Connect Spotify</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="setup-steps">
+            <ol class="steps">
+              <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify developer dashboard</a>, log in and create an app. Any name works. Choose <strong>Web API</strong> if it asks.</li>
+              <li>Add this redirect URI to the app:
+                <span class="d-flex gap-2 mt-2">
+                  <code id="redirect" class="uri flex-grow-1"></code>
+                  <button id="copy" type="button" class="btn btn-line btn-sm">Copy</button>
+                </span>
+              </li>
+              <li>Copy the app's <strong>Client ID</strong> and paste it here. You don't need the client secret.</li>
+            </ol>
+            <label for="client-id" class="form-label">Client ID</label>
+            <input id="client-id" class="form-control" autocomplete="off" spellcheck="false" aria-describedby="client-error">
+            <div id="client-error" class="invalid-feedback">A Client ID is 32 letters and numbers. Check that you copied all of it.</div>
+          </div>
+          <p id="connected-note" class="mb-0" hidden>This display is connected. Disconnecting removes the login from this browser and goes back to the demo songs.</p>
+        </div>
+        <div class="modal-footer">
+          <button id="disconnect" type="button" class="btn btn-line" hidden>Disconnect</button>
+          <button id="login" type="submit" class="btn btn-solid">Log in with Spotify</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+    <div id="toast" class="toast" role="status" aria-live="polite" data-bs-delay="6000"><div class="toast-body" id="toast-text"></div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
+  <script type="module" src="js/app.js?v=4"></script>
+</body>
+</html>

@@ -1,2 +1,28 @@
-# Vinyl-Player-
-Spotify Vinyl Player
+# Vinyl Player
+
+Live: https://patdu-g.github.io/Vinyl-Player/
+
+A full-screen record player that shows what's playing on Spotify. Until you connect an account, it plays five invented demo songs without sound.
+
+## Run it
+Double-click `start.bat` (needs Python). It opens http://127.0.0.1:8803/. Close the black window to stop.
+
+## Connect Spotify (needs Premium)
+1. Create an app at https://developer.spotify.com/dashboard and choose Web API.
+2. Add the redirect URI `http://127.0.0.1:8803/`, exactly like that, including the last slash.
+3. Click **Connect Spotify** on the page, paste the Client ID and log in.
+
+The client secret is never needed. The login is stored only in this browser. Sound still comes from your normal Spotify app or speaker; this page only shows and controls it.
+
+## Keys
+Space: play or pause. Left and right arrows: previous and next. N: night on or off. F: full screen.
+
+## Looks
+Morning 6:00, afternoon 11:00, evening 17:00, night 22:00. Change the hours in `lookForHour` in `js/app.js`.
+
+## On an Android phone or tablet
+1. Add `https://patdu-g.github.io/Vinyl-Player/`, including the last slash, as a second redirect URI in the Spotify app.
+2. Open that address in Chrome, then menu > Add to Home screen > Install. It opens full screen with its own icon.
+3. Tap Connect, paste the Client ID and log in. Each device logs in separately.
+
+Personal Spotify apps allow the owner plus five people you add.
