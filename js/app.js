@@ -54,6 +54,29 @@ function armAngle(radius) {
 }
 const placeArm = (fraction) => { $('arm').style.transform = `rotate(${fraction === null ? armAngle(60) : armAngle(46 - 25 * fraction)}deg)`; };
 
+/* ---------- Record label ---------- */
+// The title curves along the top of the label and the artist along the bottom. Long names shrink, then end in "…".
+const pen = document.createElement('canvas').getContext('2d');
+function curve(id, text, size, smallest, room) {
+  const path = $(id), style = getComputedStyle(path.parentNode);
+  pen.font = `${style.fontWeight} 100px ${style.fontFamily}`;
+  const width = (t) => pen.measureText(t).width / 100; // at 1px
+  const fitted = Math.max(smallest, Math.min(size, room / width(text)));
+  let shown = text;
+  if (width(text) * fitted > room) {
+    const letters = [...text];
+    while (letters.length > 1 && width(shown) * fitted > room) { letters.pop(); shown = `${letters.join('').trimEnd()}…`; }
+  }
+  path.parentNode.style.fontSize = `${fitted}px`; path.textContent = shown;
+}
+let labelSong = null;
+function drawLabel(song = labelSong) {
+  labelSong = song;
+  curve('label-title', song?.title || 'Side A', 3.1, 2.4, 35);
+  curve('label-artist', song?.artist || '33⅓ rpm', 2.5, 2, 30);
+}
+document.fonts.addEventListener('loadingdone', () => { if (shownId !== undefined) drawLabel(); }); // measure again with the real letters
+
 /* ---------- Drawing ---------- */
 const clockText = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -90,6 +113,7 @@ function drawSong(song, colours) {
   }
   $('rest-title').textContent = song?.title ?? ''; $('rest-artist').textContent = song?.artist ?? '';
   document.body.classList.toggle('no-song', !song);
+  drawLabel(song ?? null);
   $('artist').textContent = song?.artist ?? `Nothing is playing. Start a song in Spotify${PhoneSource ? '' : ' on any device'}.`;
   $('player').hidden = !song;
   for (const id of ['cover', 'cover-small', 'rest-cover']) {

@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@500&family=Libre+Franklin:wght@500;600;800&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/styles.css?v=8">
+  <link rel="stylesheet" href="css/styles.css?v=9">
   <link rel="stylesheet" href="css/mini.css?v=1">
 </head>
 <body class="loading">
@@ -99,10 +99,11 @@
                   <circle r="31"/><circle r="29.5"/><circle r="28"/><circle r="26.5"/><circle r="25"/>
                 </g>
                 <circle r="17" class="label"/>
-                <path d="M-17 0A17 17 0 0 1 17 0Z" class="label-half"/>
-                <circle r="14.6" class="label-ring"/>
-                <text y="-6.4" class="label-text">SIDE A</text>
-                <text y="9.4" class="label-text label-text-low">33⅓</text>
+                <circle r="9" class="label-ring"/>
+                <path id="label-top" d="M0 11.6A11.6 11.6 0 0 1 0 -11.6A11.6 11.6 0 0 1 0 11.6" fill="none"/>
+                <path id="label-bottom" d="M0 -13.7A13.7 13.7 0 0 0 0 13.7A13.7 13.7 0 0 0 0 -13.7" fill="none"/>
+                <text class="label-title"><textPath id="label-title" href="#label-top" startOffset="50%"></textPath></text>
+                <text class="label-artist"><textPath id="label-artist" href="#label-bottom" startOffset="50%"></textPath></text>
                 <circle r="1.5" class="hole"/>
               </svg>
               <div class="sheen"></div>
@@ -220,6 +221,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
-  <script type="module" src="js/app.js?v=7"></script>
+  <script type="module" src="js/app.js?v=8"></script>
 </body>
 </html>

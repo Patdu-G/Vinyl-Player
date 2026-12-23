@@ -136,10 +136,10 @@ body {
 .marble-colour { flood-color: oklch(.8 calc(var(--c) * .8) var(--h)); }
 .grooves { fill: none; stroke: var(--groove); stroke-width: .22; }
 .label { fill: var(--label, var(--accent)); }
-.label-half { fill: oklch(.93 .03 var(--h)); }
-.label-ring { fill: none; stroke: oklch(.2 .03 var(--h) / .4); stroke-width: .25; }
-.label-text { font: 800 3.5px var(--font-display); text-anchor: middle; fill: oklch(.2 .04 var(--h)); }
-.label-text-low { fill: var(--on-label, var(--on-accent)); }
+.label-ring { fill: none; stroke: var(--on-label, var(--on-accent)); stroke-opacity: .4; stroke-width: .25; }
+.label-title, .label-artist { text-anchor: middle; fill: var(--on-label, var(--on-accent)); } /* js/app.js sets the size to fit */
+.label-title { font: 800 3.1px var(--font-display); }
+.label-artist { font: 500 2.5px var(--font-serif); }
 .hole { fill: var(--bg); }
 .sheen {
   position: absolute; inset: 0; border-radius: 50%;
@@ -155,7 +155,6 @@ body {
 .arm-weight, .arm-head { fill: oklch(.55 .015 var(--h)); }
 
 /* Night dims the room and the record. The cover itself is never altered (Spotify's rules). */
-[data-look=night] .label-half { fill: oklch(.45 .03 var(--h)); }
 [data-look=night] .sheen { opacity: .4; }
 [data-look=night] .arm-layer { opacity: .5; }
 
