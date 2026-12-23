@@ -14,8 +14,28 @@ Double-click `start.bat` (needs Python). It opens http://127.0.0.1:8803/. Close 
 
 The client secret is never needed. The login is stored only in this browser. Sound still comes from your normal Spotify app or speaker; this page only shows and controls it.
 
+If you connected before the record shelf existed, log in once more: the shelf needs Spotify's permission to see what you played recently.
+
+## What it does
+- **Mini player**: a small window that stays on top of other windows (Chrome and Edge). Keep the main page open behind it.
+- **Install**: the online version can be installed from Chrome or Edge, with its own window and taskbar icon.
+- **Volume and devices**: scroll the mouse wheel, use the slider, or pick another device.
+- **Lamp menu**: light, turntable view, record color (black, clear, marbled, match the cover), and fading to a record and clock after 3 quiet minutes.
+- **Record shelf**: albums from your last 50 plays. Click one to put it on.
+- **Search**: finds songs and albums. Enter plays the first result.
+
 ## Keys
-Space: play or pause. Left and right arrows: previous and next. N: night on or off. F: full screen.
+| Key | Does |
+|---|---|
+| Space | Play or pause |
+| Left, right | Previous, next |
+| Up, down | Volume |
+| / | Search |
+| S | Record shelf |
+| M | Mini player |
+| I | Fade to record and clock now |
+| N | Night on or off |
+| F | Full screen |
 
 ## Looks
 Morning 6:00, afternoon 11:00, evening 17:00, night 22:00. Change the hours in `lookForHour` in `js/app.js`.

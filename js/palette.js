@@ -42,8 +42,7 @@ export async function paletteFromCover(url) {
   try {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.src = url;
-    await img.decode();
+    await new Promise((done, failed) => { img.onload = done; img.onerror = failed; img.src = url; }); // decode() can stall in a hidden tab
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 48;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });

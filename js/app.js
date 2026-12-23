@@ -1,12 +1,24 @@
-import { paletteFromCover } from './palette.js';
-import { DemoSource } from './demo.js';
-import * as spotify from './spotify.js?v=2';
+import { paletteFromCover } from './palette.js?v=2';
+import { DemoSource } from './demo.js?v=2';
+import * as spotify from './spotify.js?v=3';
+import { createMini } from './mini.js?v=1';
+import { setUpOutput } from './output.js?v=1';
+import { setUpLibrary } from './library.js?v=1';
 
 const POLL_PLAYING = 6000; // Spotify does not publish its request quota, so stay modest
 const POLL_IDLE = 15000;
 const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Browsers slow down timers in covered tabs. While the mini player is open, its window keeps time as well.
+let mini = null;
+function later(run, ms) {
+  let done = false;
+  const once = () => { if (!done) { done = true; run(); } };
+  const own = setTimeout(once, ms), other = mini?.window, extra = other?.setTimeout(once, ms);
+  return () => { done = true; clearTimeout(own); other?.clearTimeout(extra); };
+}
+const wait = (ms) => new Promise((r) => later(r, ms));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // The Android app adds window.Phone and phone.js; on the web this is null.
@@ -14,11 +26,11 @@ const PhoneSource = window.Phone ? (await import('./phone.js')).PhoneSource : nu
 const OFFLINE = PhoneSource ? 'Open Spotify first, then try again.' : 'Can’t reach Spotify. Check your internet connection.';
 
 let source, state = null, stateAt = 0;
-let pollTimer, pollId = 0, busy = false;
+let cancelPoll = () => {}, pollId = 0, busy = false;
 
 /* ---------- Record and tonearm ---------- */
-const spin = $('disc').animate([{ transform: 'rotate(0turn)' }, { transform: 'rotate(1turn)' }], { duration: 1800, iterations: Infinity }); // 33⅓ rpm
-spin.pause();
+const spins = [$('disc'), $('platter')].map((el) => el.animate([{ transform: 'rotate(0turn)' }, { transform: 'rotate(1turn)' }], { duration: 1800, iterations: Infinity })); // 33⅓ rpm
+spins.forEach((s) => s.pause());
 let speed = 0, target = 0, ramping = false;
 function setSpinning(on) {
   target = on && !calm.matches ? 1 : 0;
@@ -28,7 +40,7 @@ function setSpinning(on) {
   const step = (now) => {
     const change = (now - last) / (target ? 700 : 1300); last = now;
     speed = target ? Math.min(1, speed + change) : Math.max(0, speed - change);
-    if (speed > 0) { spin.playbackRate = speed; if (spin.playState !== 'running') spin.play(); } else spin.pause();
+    for (const s of spins) if (speed > 0) { s.playbackRate = speed; if (s.playState !== 'running') s.play(); } else s.pause();
     if (speed !== target) requestAnimationFrame(step); else ramping = false;
   };
   requestAnimationFrame(step);
@@ -50,6 +62,7 @@ let shownId, changing = false;
 
 function drawTime() {
   $('clock').textContent = shownId === null ? '' : clockText();
+  $('rest-clock').textContent = clockText();
   if (shownId === null) $('title').textContent = clockText();
   if (!state || changing || shownId !== state.id) return;
   const p = progress(), fraction = state.duration ? p / state.duration : 0;
@@ -76,7 +89,9 @@ function drawSong(song, colours) {
   $('artist').textContent = song?.artist ?? `Nothing is playing. Start a song in Spotify${PhoneSource ? '' : ' on any device'}.`;
   $('player').hidden = !song;
   $('cover').hidden = !song?.cover;
-  if (song?.cover) { $('cover').src = song.cover; $('cover').alt = `Cover of ${song.album}`; } else $('cover').removeAttribute('src');
+  if (song?.cover) { $('cover').src = $('cover-small').src = song.cover; $('cover').alt = $('cover-small').alt = `Cover of ${song.album}`; } else { $('cover').removeAttribute('src'); $('cover-small').removeAttribute('src'); }
+  $('cover-small').hidden = !song?.cover;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--bg');
   $('open').hidden = !song?.link;
   if (song?.link) $('open').href = song.link;
   document.title = song ? `${song.title} by ${song.artist}` : 'Now playing';
@@ -84,7 +99,7 @@ function drawSong(song, colours) {
 
 // Lift the needle, slide the record in, swap the sleeve, slide the next record out.
 async function render() {
-  drawControls();
+  drawControls(); mini?.draw(state); output.draw(state);
   if (changing) return; // the running change picks up the newest state itself
   if ((state?.id ?? null) !== shownId) {
     changing = true;
@@ -133,7 +148,7 @@ function say(message) { $('toast-text').textContent = message; bootstrap.Toast.g
 let lastError = '';
 
 async function poll() {
-  clearTimeout(pollTimer);
+  cancelPoll();
   const id = ++pollId;
   let next = POLL_IDLE;
   try {
@@ -151,13 +166,13 @@ async function poll() {
     if (shownId === undefined) render(); // failed on the first try: show the idle screen, not a blank one
     if (error.retryAfter) next = Math.min(error.retryAfter * 1000, 2 ** 31 - 1);
   }
-  if (document.hidden) next = Math.max(next, POLL_IDLE);
-  pollTimer = setTimeout(poll, next);
+  if (document.hidden && !mini) next = Math.max(next, POLL_IDLE);
+  cancelPoll = later(poll, next);
 }
 
 async function command(name) {
   if (busy || !state) return;
-  busy = true; pollId++; clearTimeout(pollTimer);
+  busy = true; pollId++; cancelPoll();
   if (name === 'play' || name === 'pause') { // respond at once, then confirm with Spotify
     state = { ...state, progress: progress(), playing: name === 'play' }; stateAt = Date.now();
     render();
@@ -169,26 +184,59 @@ async function command(name) {
     if (error.retryAfter) delay = Math.min(error.retryAfter * 1000, 2 ** 31 - 1);
   }
   busy = false;
-  pollTimer = setTimeout(poll, delay);
+  cancelPoll = later(poll, delay);
 }
+// For everything that isn't a simple button: volume, devices, shelf and search.
+async function ask(run) {
+  try { return await run(source); } catch (error) {
+    if (error.loggedOut) useSource();
+    say(error instanceof spotify.SpotifyError ? error.message : OFFLINE);
+    return undefined;
+  }
+}
+const refreshSoon = () => { pollId++; cancelPoll(); cancelPoll = later(poll, source instanceof DemoSource ? 0 : 900); };
 const toggle = () => { if (state?.canToggle) command(state.playing ? 'pause' : 'play'); };
 const skip = () => { if (state?.canNext) command('next'); };
 const back = () => { if (state?.canPrev) command('previous'); };
 $('toggle').onclick = toggle; $('next').onclick = skip; $('prev').onclick = back;
 
+const output = setUpOutput({ ask, refreshSoon, can: () => Boolean(source?.setVolume) });
+const library = setUpLibrary({ ask, refreshSoon, say, can: () => Boolean(source?.search), locked: () => source.shelfLocked, unlock: () => spotify.login(spotify.savedClientId()) });
+async function openMini() {
+  if (mini) { mini.close(); return; }
+  mini = await createMini({ toggle, skip, back, onClose: () => { mini = null; poll(); } });
+  mini?.draw(state);
+  if (mini) poll();
+}
+$('mini-open').hidden = !('documentPictureInPicture' in window);
+$('mini-open').onclick = openMini;
+
 /* ---------- Lighting ---------- */
 const lookForHour = (h) => (h < 6 || h >= 22 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'afternoon' : 'evening');
-const LOOKS = ['auto', 'morning', 'afternoon', 'evening', 'night'];
-let look = LOOKS.includes(localStorage.getItem('now-playing.look')) ? localStorage.getItem('now-playing.look') : 'auto';
-function applyLook() {
-  root.dataset.look = look === 'auto' ? lookForHour(new Date().getHours()) : look;
-  for (const b of document.querySelectorAll('[data-set-look]')) {
-    b.classList.toggle('active', b.dataset.setLook === look);
-    b.setAttribute('aria-current', String(b.dataset.setLook === look));
-  }
+const PREFS = 'now-playing.prefs', CHOICES = {
+  look: ['auto', 'morning', 'afternoon', 'evening', 'night'],
+  view: ['sleeve', 'turntable'],
+  vinyl: ['black', 'clear', 'marbled', 'cover'],
+};
+let prefs = { look: localStorage.getItem('now-playing.look') ?? 'auto', view: 'sleeve', vinyl: 'black', rest: true };
+try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS)) }; } catch { /* unreadable settings: use the defaults */ }
+for (const [name, allowed] of Object.entries(CHOICES)) if (!allowed.includes(prefs[name])) prefs[name] = allowed[0];
+
+function applyPrefs() {
+  const look = prefs.look === 'auto' ? lookForHour(new Date().getHours()) : prefs.look;
+  if (root.dataset.look !== look) root.dataset.look = look;
+  root.dataset.view = prefs.view; root.dataset.vinyl = prefs.vinyl;
 }
-function setLook(value) { look = value; localStorage.setItem('now-playing.look', value); applyLook(); }
-$('look-menu').onclick = (e) => { const b = e.target.closest('[data-set-look]'); if (b) setLook(b.dataset.setLook); };
+function setPref(name, value) {
+  prefs[name] = value; localStorage.setItem(PREFS, JSON.stringify(prefs));
+  applyPrefs(); showPrefs(); wake();
+}
+function showPrefs() {
+  for (const name of Object.keys(CHOICES)) $(`${name}-${prefs[name]}`).checked = true;
+  $('rest').checked = prefs.rest;
+}
+$('look-panel').onchange = (e) => setPref(e.target.name || 'rest', e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+$('look-panel').onsubmit = (e) => e.preventDefault();
 
 /* ---------- Full screen, awake, idle, keys ---------- */
 const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.())?.catch(() => {});
@@ -196,23 +244,54 @@ $('fullscreen').onclick = fullscreen;
 const stayAwake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { stayAwake(); if (!lastError) poll(); } });
 
-let restTimer;
-function wake() { document.body.classList.remove('resting'); clearTimeout(restTimer); restTimer = setTimeout(() => document.body.classList.add('resting'), 5000); }
-for (const type of ['pointermove', 'pointerdown', 'keydown']) addEventListener(type, wake);
+const OPEN = '.modal.show, .offcanvas.show, .dropdown-menu.show';
+const REST_AFTER = 180000;
+let hideTimer, restTimer, restedAt = 0;
+function wake() {
+  document.body.classList.remove('resting', 'at-rest');
+  clearTimeout(hideTimer); clearTimeout(restTimer);
+  hideTimer = setTimeout(() => document.body.classList.add('resting'), 5000);
+  if (prefs.rest) restTimer = setTimeout(goToRest, REST_AFTER);
+}
+function goToRest() {
+  if (document.querySelector(OPEN)) { wake(); return; }
+  document.activeElement?.blur();
+  document.body.classList.add('resting', 'at-rest'); restedAt = Date.now();
+}
+// Fading things moves what is under the pointer, so ignore the first moment after resting.
+for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(type, () => { if (Date.now() - restedAt > 400) wake(); }, { passive: true });
+
+addEventListener('wheel', (e) => {
+  if (e.ctrlKey || !e.deltaY || document.querySelector(OPEN) || root.scrollHeight > innerHeight + 1) return;
+  output.nudge(e.deltaY < 0 ? 4 : -4);
+}, { passive: true });
 
 addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('.modal.show, .dropdown-menu.show')) return;
-  if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); toggle(); }
-  else if (e.key === 'ArrowRight') skip();
-  else if (e.key === 'ArrowLeft') back();
-  else if (e.key.toLowerCase() === 'n') setLook(root.dataset.look === 'night' ? (lookForHour(new Date().getHours()) === 'night' ? 'evening' : 'auto') : 'night');
-  else if (e.key.toLowerCase() === 'f') fullscreen();
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector(OPEN) || e.target.matches('input')) return;
+  const key = e.key.toLowerCase();
+  if (key === 'arrowup' || key === 'arrowdown') { e.preventDefault(); output.nudge(key === 'arrowup' ? 5 : -5); return; }
+  if (e.repeat) return;
+  if (key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); toggle(); }
+  else if (key === 'arrowright') skip();
+  else if (key === 'arrowleft') back();
+  else if (key === 'n') setPref('look', root.dataset.look === 'night' ? (lookForHour(new Date().getHours()) === 'night' ? 'evening' : 'auto') : 'night');
+  else if (key === 'f') fullscreen();
+  else if (key === '/') { e.preventDefault(); library.openSearch(); }
+  else if (key === 's') library.openShelf();
+  else if (key === 'm' && !$('mini-open').hidden) openMini();
+  else if (key === 'i') setTimeout(goToRest);
 });
+
+/* ---------- Installing as an app ---------- */
+let installer;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { $('install').hidden = true; });
+$('install').onclick = async () => { await installer?.prompt(); $('install').hidden = true; };
 
 /* ---------- Connecting ---------- */
 function useSource() {
   if (PhoneSource) {
-    document.body.classList.add('in-app');
+    document.body.classList.add('in-app'); $('mini-open').hidden = true;
     source = new PhoneSource();
     window.phoneChanged = () => { if (!busy) poll(); };
     poll();
@@ -220,7 +299,8 @@ function useSource() {
   }
   const on = spotify.isConnected();
   source = on ? new spotify.SpotifySource() : new DemoSource();
-  $('connect-text').textContent = on ? 'Connected' : innerWidth < 576 ? 'Connect' : 'Connect Spotify';
+  $('connect-text').textContent = on ? 'Connected' : 'Connect Spotify';
+  $('connect').setAttribute('aria-label', on ? 'Connected to Spotify' : 'Connect Spotify');
   document.body.classList.toggle('connected', on);
   $('setup-steps').hidden = on; $('login').hidden = on;
   $('connected-note').hidden = !on; $('disconnect').hidden = !on;
@@ -243,7 +323,7 @@ $('disconnect').onclick = () => { spotify.disconnect(); bootstrap.Modal.getInsta
 
 /* ---------- Start ---------- */
 if (location.hostname === 'localhost') location.replace(spotify.redirectUri()); // Spotify only accepts 127.0.0.1
-applyLook(); wake(); stayAwake(); placeArm(null);
+applyPrefs(); showPrefs(); wake(); stayAwake(); placeArm(null);
 try { await spotify.finishLogin(); } catch (error) { say(error.message ?? 'Spotify login failed.'); }
 useSource();
-setInterval(() => { drawTime(); applyLook(); }, 1000);
+setInterval(() => { drawTime(); applyPrefs(); }, 1000);

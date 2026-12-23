@@ -13,34 +13,60 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@500&family=Libre+Franklin:wght@500;600;800&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" integrity="sha384-nWN3KqaaVcbEsCjLSV+2jMjh62Iny/+mN3srM8TZeM8N6aj7eDl5wwYggjAJ4/sJ" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/mini.css?v=1">
 </head>
 <body class="loading">
   <div class="light" aria-hidden="true"></div>
+  <p id="rest-clock" class="rest-clock" aria-hidden="true"></p>
 
   <div class="screen container-fluid d-flex flex-column">
     <header class="d-flex align-items-center justify-content-between gap-3">
       <time id="clock" class="clock"></time>
       <div class="d-flex align-items-center gap-2">
         <div class="tools d-flex gap-2">
+          <button id="install" class="btn btn-line" type="button" hidden><i class="bi bi-window-plus" aria-hidden="true"></i> Install</button>
+          <button id="search-open" class="btn btn-line btn-square" type="button" aria-label="Search" title="Search ( / )"><i class="bi bi-search" aria-hidden="true"></i></button>
+          <button id="shelf-open" class="btn btn-line btn-square" type="button" aria-label="Record shelf" title="Record shelf (S)"><i class="bi bi-collection" aria-hidden="true"></i></button>
+          <button id="mini-open" class="btn btn-line btn-square" type="button" aria-label="Mini player" title="Mini player (M)" hidden><i class="bi bi-pip" aria-hidden="true"></i></button>
           <div class="dropdown">
-            <button id="look-button" class="btn btn-line btn-square" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Change the lighting">
-              <i class="bi bi-lamp" aria-hidden="true"></i>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end" id="look-menu">
-              <li><button class="dropdown-item" type="button" data-set-look="auto">Follow the clock</button></li>
-              <li><button class="dropdown-item" type="button" data-set-look="morning">Morning</button></li>
-              <li><button class="dropdown-item" type="button" data-set-look="afternoon">Afternoon</button></li>
-              <li><button class="dropdown-item" type="button" data-set-look="evening">Evening</button></li>
-              <li><button class="dropdown-item" type="button" data-set-look="night">Night (dim)</button></li>
-            </ul>
+            <button id="look-button" class="btn btn-line btn-square" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Change the look" title="Change the look"><i class="bi bi-lamp" aria-hidden="true"></i></button>
+            <form class="dropdown-menu dropdown-menu-end look-panel" id="look-panel">
+              <fieldset>
+                <legend>Light</legend>
+                <div class="d-flex flex-wrap gap-2">
+                  <input type="radio" class="btn-check" name="look" id="look-auto" value="auto"><label class="btn btn-line btn-sm" for="look-auto">Follow the clock</label>
+                  <input type="radio" class="btn-check" name="look" id="look-morning" value="morning"><label class="btn btn-line btn-sm" for="look-morning">Morning</label>
+                  <input type="radio" class="btn-check" name="look" id="look-afternoon" value="afternoon"><label class="btn btn-line btn-sm" for="look-afternoon">Afternoon</label>
+                  <input type="radio" class="btn-check" name="look" id="look-evening" value="evening"><label class="btn btn-line btn-sm" for="look-evening">Evening</label>
+                  <input type="radio" class="btn-check" name="look" id="look-night" value="night"><label class="btn btn-line btn-sm" for="look-night">Night</label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Player</legend>
+                <div class="d-flex flex-wrap gap-2">
+                  <input type="radio" class="btn-check" name="view" id="view-sleeve" value="sleeve"><label class="btn btn-line btn-sm" for="view-sleeve">Record and sleeve</label>
+                  <input type="radio" class="btn-check" name="view" id="view-turntable" value="turntable"><label class="btn btn-line btn-sm" for="view-turntable">Turntable</label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Record</legend>
+                <div class="d-flex flex-wrap gap-2">
+                  <input type="radio" class="btn-check" name="vinyl" id="vinyl-black" value="black"><label class="btn btn-line btn-sm" for="vinyl-black">Black</label>
+                  <input type="radio" class="btn-check" name="vinyl" id="vinyl-clear" value="clear"><label class="btn btn-line btn-sm" for="vinyl-clear">Clear</label>
+                  <input type="radio" class="btn-check" name="vinyl" id="vinyl-marbled" value="marbled"><label class="btn btn-line btn-sm" for="vinyl-marbled">Marbled</label>
+                  <input type="radio" class="btn-check" name="vinyl" id="vinyl-cover" value="cover"><label class="btn btn-line btn-sm" for="vinyl-cover">Match the cover</label>
+                </div>
+              </fieldset>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="rest"><label class="form-check-label" for="rest">Fade to record and clock after 3 minutes</label>
+              </div>
+            </form>
           </div>
-          <button id="fullscreen" class="btn btn-line btn-square" type="button" aria-label="Full screen">
-            <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
-          </button>
+          <button id="fullscreen" class="btn btn-line btn-square" type="button" aria-label="Full screen" title="Full screen (F)"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button>
         </div>
-        <button id="connect" class="btn btn-line" type="button" data-bs-toggle="modal" data-bs-target="#setup">
-          <i class="bi bi-spotify" aria-hidden="true"></i> <span id="connect-text">Connect<span class="d-none d-sm-inline"> Spotify</span></span>
+        <button id="connect" class="btn btn-line" type="button" data-bs-toggle="modal" data-bs-target="#setup" aria-label="Connect Spotify">
+          <i class="bi bi-spotify" aria-hidden="true"></i> <span id="connect-text" class="d-none d-sm-inline">Connect Spotify</span>
         </button>
       </div>
     </header>
@@ -49,9 +75,19 @@
       <div class="col-lg-7">
         <div class="stage" id="stage">
           <div class="deck">
+            <svg class="platter" id="platter" viewBox="-54 -54 108 108" aria-hidden="true">
+              <circle r="53.5" class="platter-rim"/><circle r="52.3" class="platter-dots"/><circle r="50.8" class="platter-mat"/>
+            </svg>
             <div class="record" aria-hidden="true">
               <svg class="disc" id="disc" viewBox="-50 -50 100 100">
-                <circle r="50" class="vinyl"/>
+                <defs>
+                  <filter id="marble" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+                    <feTurbulence type="fractalNoise" baseFrequency=".022 .05" numOctaves="3" seed="11"/>
+                    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  9 0 0 0 -4.3" result="swirl"/>
+                    <feFlood class="marble-colour"/><feComposite in2="swirl" operator="in"/><feComposite in2="SourceGraphic" operator="in"/>
+                  </filter>
+                </defs>
+                <circle r="50" class="vinyl"/><circle r="50" class="marble"/>
                 <g class="grooves">
                   <circle r="47.5"/><circle r="46"/><circle r="44.5"/><circle r="43"/><circle r="41.5"/>
                   <circle r="38.6"/><circle r="37.1"/><circle r="35.6"/><circle r="34.1"/>
@@ -84,6 +120,7 @@
 
       <div class="col-lg-5">
         <div class="info">
+          <img id="cover-small" class="cover-small" width="160" height="160" alt="" hidden>
           <div aria-live="polite">
             <h1 id="title" class="title"></h1>
             <p id="artist" class="artist"></p>
@@ -99,6 +136,14 @@
               <button id="toggle" class="btn btn-play" type="button" aria-label="Pause"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
               <button id="next" class="btn btn-line btn-square" type="button" aria-label="Next song"><i class="bi bi-skip-end-fill" aria-hidden="true"></i></button>
               <a id="open" class="open-link ms-2" target="_blank" rel="noopener" hidden><i class="bi bi-spotify" aria-hidden="true"></i> Open Spotify</a>
+            </div>
+            <div id="output" class="output d-flex align-items-center gap-3" hidden>
+              <div class="dropdown">
+                <button id="device" class="btn btn-line device" type="button" aria-label="Change device" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-speaker" aria-hidden="true"></i> <span id="device-name" class="text-truncate"></span></button>
+                <ul id="devices" class="dropdown-menu"></ul>
+              </div>
+              <i class="bi bi-volume-up-fill" aria-hidden="true"></i>
+              <input id="volume" class="form-range" type="range" min="0" max="100" step="1" aria-label="Volume">
             </div>
           </div>
         </div>
@@ -144,11 +189,32 @@
     </div>
   </div>
 
+  <div class="offcanvas offcanvas-bottom shelf" id="shelf" tabindex="-1" aria-labelledby="shelf-title">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title" id="shelf-title">Record shelf</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body"><div id="shelf-note" class="mb-3" hidden></div><ul id="records" class="records list-unstyled mb-0"></ul></div>
+  </div>
+
+  <div class="modal fade" id="search" tabindex="-1" aria-labelledby="search-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header gap-3">
+          <label id="search-label" for="search-text" class="visually-hidden">Search for a song or album</label>
+          <input id="search-text" type="search" class="form-control form-control-lg" placeholder="Song or album" autocomplete="off" spellcheck="false" maxlength="100">
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body"><p id="search-note" class="mb-0" role="status">Type at least two letters.</p><div id="results"></div></div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
     <div id="toast" class="toast" role="status" aria-live="polite" data-bs-delay="6000"><div class="toast-body" id="toast-text"></div></div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
-  <script type="module" src="js/app.js?v=4"></script>
+  <script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

@@ -1,7 +1,9 @@
 // Spotify login (Authorization Code with PKCE, no secret) and playback calls.
 const AUTH = 'https://accounts.spotify.com';
-const API = 'https://api.spotify.com/v1/me/player';
-const SCOPES = 'user-read-playback-state user-modify-playback-state';
+const API = 'https://api.spotify.com/v1';
+const PLAYER = '/me/player';
+const RECENT = 'user-read-recently-played';
+const SCOPES = `user-read-playback-state user-modify-playback-state ${RECENT}`;
 const KEY = 'now-playing.spotify';
 const PENDING = 'now-playing.login';
 
@@ -15,6 +17,7 @@ export class SpotifyError extends Error {
 }
 
 export const isConnected = () => Boolean(load().refresh);
+export const canSeeRecent = () => (load().scope ?? '').split(' ').includes(RECENT);
 export const savedClientId = () => load().clientId ?? '';
 export const redirectUri = () => `http${location.protocol === 'https:' ? 's' : ''}://${location.host.replace(/^localhost/, '127.0.0.1')}${location.pathname.replace(/index\.html$/, '')}`;
 export function disconnect() { const { clientId } = load(); localStorage.setItem(KEY, JSON.stringify({ clientId })); }
@@ -41,7 +44,7 @@ async function requestToken(params) {
     if (body.error === 'invalid_grant') { disconnect(); throw new SpotifyError('Your Spotify login has expired. Connect again.', { status: res.status, loggedOut: true }); }
     throw new SpotifyError('Spotify could not complete the login. Try again.', { status: res.status });
   }
-  save({ access: body.access_token, expires: Date.now() + (body.expires_in - 60) * 1000, ...(body.refresh_token && { refresh: body.refresh_token }) });
+  save({ access: body.access_token, expires: Date.now() + (body.expires_in - 60) * 1000, ...(body.refresh_token && { refresh: body.refresh_token }), ...(body.scope && { scope: body.scope }) });
 }
 
 // Call once on page load: completes the login if Spotify just sent us back.
@@ -59,20 +62,26 @@ export async function finishLogin() {
 let refreshing = null;
 const refresh = () => (refreshing ??= requestToken({ grant_type: 'refresh_token', refresh_token: load().refresh }).finally(() => { refreshing = null; }));
 
-async function call(path = '', method = 'GET', retried = false) {
+async function call(path, method = 'GET', body = null, retried = false) {
   if (!load().access || Date.now() > load().expires) await refresh();
-  const res = await fetch(API + path, { method, headers: { Authorization: `Bearer ${load().access}` } });
-  if (res.status === 401 && !retried) { await refresh(); return call(path, method, true); }
+  const res = await fetch(API + path, {
+    method, body: body && JSON.stringify(body),
+    headers: { Authorization: `Bearer ${load().access}`, ...(body && { 'Content-Type': 'application/json' }) },
+  });
+  if (res.status === 401 && !retried) { await refresh(); return call(path, method, body, true); }
   if (res.ok) return method === 'GET' && res.status !== 204 ? res.json() : null;
-  const body = await res.json().catch(() => ({}));
+  const problem = await res.json().catch(() => ({}));
   const wait = Number(res.headers.get('Retry-After')) || 30;
   const messages = {
     403: method === 'GET' ? 'Spotify refused access. Check that the app owner has Premium.' : 'Spotify does not allow that right now.',
     404: 'No active device. Start a song in Spotify first.',
-    429: body.error?.reason === 'QUOTA_EXCEEDED' ? 'Spotify’s request limit is used up for now. Updates will resume later.' : 'Spotify asked for fewer requests. Updates will resume shortly.',
+    429: problem.error?.reason === 'QUOTA_EXCEEDED' ? 'Spotify’s request limit is used up for now. Updates will resume later.' : 'Spotify asked for fewer requests. Updates will resume shortly.',
   };
   throw new SpotifyError(messages[res.status] ?? 'Spotify is not responding properly. Trying again.', { status: res.status, retryAfter: res.status === 429 ? wait : 0 });
 }
+
+const device = (d) => ({ id: d.id, name: d.name, type: (d.type ?? '').toLowerCase(), active: d.is_active, volume: d.volume_percent, canVolume: d.supports_volume !== false && typeof d.volume_percent === 'number' && !d.is_restricted });
+const cover = (images, size) => ([...(images ?? [])].sort((a, b) => a.width - b.width).find((i) => i.width >= size) ?? images?.[0])?.url ?? null;
 
 const normalise = (item) => ({
   title: item.name,
@@ -82,7 +91,7 @@ const normalise = (item) => ({
 
 export class SpotifySource {
   async getState() {
-    const s = await call('?additional_types=track,episode');
+    const s = await call(`${PLAYER}?additional_types=track,episode`);
     if (!s?.item) return null;
     const { title, artist, images } = normalise(s.item);
     const no = s.actions?.disallows ?? {};
@@ -92,17 +101,53 @@ export class SpotifySource {
       cover: images[0]?.url ?? null, link: s.item.external_urls?.spotify ?? 'https://open.spotify.com',
       duration: s.item.duration_ms, progress: s.progress_ms ?? 0, playing: s.is_playing,
       canToggle: !locked && !(s.is_playing ? no.pausing : no.resuming), canNext: !locked && !no.skipping_next, canPrev: !locked && !no.skipping_prev,
+      device: s.device && device(s.device),
     };
   }
   async getQueue() {
-    const q = await call('/queue');
+    const q = await call(`${PLAYER}/queue`);
     return (q?.queue ?? []).slice(0, 3).map((item) => {
       const { title, artist, images } = normalise(item);
       return { title, artist, thumb: images.at(-1)?.url ?? null };
     });
   }
-  play() { return call('/play', 'PUT'); }
-  pause() { return call('/pause', 'PUT'); }
-  next() { return call('/next', 'POST'); }
-  previous() { return call('/previous', 'POST'); }
+  play() { return this.#start(null); }
+  pause() { return call(`${PLAYER}/pause`, 'PUT'); }
+  next() { return call(`${PLAYER}/next`, 'POST'); }
+  previous() { return call(`${PLAYER}/previous`, 'POST'); }
+
+  // Spotify forgets the active device after a while, so fall back to one that is open.
+  async #start(body) {
+    try { return await call(`${PLAYER}/play`, 'PUT', body); } catch (error) {
+      if (error.status !== 404) throw error;
+      const devices = await this.getDevices();
+      const pick = devices.find((d) => d.active) ?? devices.find((d) => d.type === 'computer') ?? devices[0];
+      if (!pick) throw new SpotifyError('Open Spotify on your laptop or phone first, then try again.', { status: 404 });
+      return call(`${PLAYER}/play?device_id=${encodeURIComponent(pick.id)}`, 'PUT', body);
+    }
+  }
+  // Songs play inside their album, so the music carries on afterwards.
+  playItem({ album, track }) { return this.#start(track ? { context_uri: album, offset: { uri: track } } : { context_uri: album }); }
+
+  async getDevices() { return ((await call(`${PLAYER}/devices`))?.devices ?? []).filter((d) => d.id && !d.is_restricted).map(device); }
+  useDevice(id) { return call(PLAYER, 'PUT', { device_ids: [id] }); }
+  setVolume(percent) { return call(`${PLAYER}/volume?volume_percent=${percent}`, 'PUT'); }
+
+  get shelfLocked() { return !canSeeRecent(); }
+  async getShelf() {
+    const albums = new Map();
+    for (const { track } of (await call(`${PLAYER}/recently-played?limit=50`))?.items ?? []) {
+      const a = track?.album;
+      if (a?.uri && !albums.has(a.uri)) albums.set(a.uri, { title: a.name, artist: (a.artists ?? track.artists ?? []).map((x) => x.name).join(', '), cover: cover(a.images, 300), album: a.uri });
+    }
+    return [...albums.values()];
+  }
+  async search(text) {
+    const r = await call(`/search?${new URLSearchParams({ q: text, type: 'track,album', limit: '5' })}`);
+    const names = (list) => (list ?? []).map((x) => x.name).join(', ');
+    return {
+      songs: (r?.tracks?.items ?? []).filter((t) => t?.album).map((t) => ({ title: t.name, artist: names(t.artists), cover: cover(t.album.images, 64), album: t.album.uri, track: t.uri })),
+      albums: (r?.albums?.items ?? []).filter(Boolean).map((a) => ({ title: a.name, artist: names(a.artists), cover: cover(a.images, 64), album: a.uri })),
+    };
+  }
 }

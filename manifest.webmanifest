@@ -1,15 +1,11 @@
 {
-  "name": "Now playing",
-  "short_name": "Now playing",
+  "name": "Vinyl Player",
+  "short_name": "Vinyl Player",
   "description": "A record player for what is playing on Spotify.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "display_override": [
-    "fullscreen",
-    "standalone"
-  ],
   "orientation": "any",
   "background_color": "#1b1720",
   "theme_color": "#1b1720",

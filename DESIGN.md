@@ -23,6 +23,13 @@ Libre Franklin (titles, interface) and Besley (artist, "Up next"), after old jaz
 | Evening | Deep tint, warm lamp glow |
 | Night | Near black, dim record, cover shown |
 
+## Views
+- Turntable: walnut deck seen from above (drawn with an SVG noise filter), always light text on dark wood. The cover becomes a small still picture beside the title.
+- Vinyl colors use the cover's extracted hues, never the cover image itself.
+- At rest: the sleeve and all text fade out; only the record and a clock stay. Any input brings everything back.
+- Mini player: 360 x 150, still cover with the record peeking out. Styles in `css/mini.css`, colors shared with the page.
+- Shelf and search show whole covers with 8px or 4px corners; names sit below or beside them.
+
 ## Motion
 33⅓ rpm, eased start and stop. With reduced motion on, the record does not spin.
 
